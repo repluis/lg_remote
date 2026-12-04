@@ -1,0 +1,172 @@
+# Bitácora del proyecto LG Remote
+
+Registro vivo del trabajo. **Toda IA o persona que trabaje en el proyecto debe leerla al empezar y actualizarla al terminar.**
+
+- Especificación: [PLAN.md](PLAN.md) (manda sobre esta bitácora).
+- Guía de OpenCode + NVIDIA: `C:\Users\antoc\OneDrive\Escritorio\ias\opencode-nvidia-y-orquestacion.md`
+
+---
+
+## Roles
+
+| Quién | Rol |
+|---|---|
+| **Claude (Claude Code)** | **Orquestador.** No escribe el código de las fases: prepara la instrucción, la delega a OpenCode, revisa el resultado (diff, `flutter analyze`, `flutter test`) y actualiza esta bitácora. Solo corrige él mismo si la corrección es mínima. |
+| **OpenCode** (`nvidia/nvidia/nemotron-3-ultra-550b-a55b`) | **Implementador.** Ejecuta una fase o subfase por encargo, en su rama, y **hace un commit por cada `feat`/`fix`** según la convención de abajo. |
+| **Luis (usuario)** | Decide, prueba en el TV y celular reales, hace o aprueba los commits y el merge a `main`. |
+
+---
+
+## Convención de commits (obligatoria)
+
+- **En inglés**, con [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `test:`, `refactor:`, `chore:`, `docs:`, `ci:`. Scope opcional: `feat(remote): ...`.
+- **Un commit por cada funcionalidad (`feat`) o corrección (`fix`)**, no un único commit gigante por fase. Ejemplo para la fase 0: `chore: add dependencies and lints`, `feat(core): add failures and result type`, `feat(remote): add command routing policy`, `test(remote): cover routing policy rules`.
+- **Sin marca de agua:** nada de `Co-Authored-By`, `Generated with ...`, `🤖`, ni ninguna mención a IA, Claude, OpenCode o modelos en el mensaje.
+- El autor es el usuario git configurado (`luis2000`). No cambiar `user.name` ni `user.email`.
+- Commits **solo en la rama de la fase** (`feat/phase-N`), nunca directo en `main`.
+- Antes de cada commit: `dart format .` y `flutter analyze` sin errores. Los tests de lo que se commitea deben pasar.
+- No hacer `push`, `merge` ni `rebase`. Eso lo decide Luis después de la revisión de Claude.
+
+---
+
+## Estado general
+
+| Fase | Descripción (PLAN.md §13) | Estado | Rama | Responsable |
+|---|---|---|---|---|
+| Plan | Especificación completa en PLAN.md | ✅ Hecho | `main` | Claude |
+| 0 | Base: estructura, dependencias, lints, CI, l10n, tema, domain, routing policy | 👀 Lista, falta merge de Luis | `feat/phase-0` | OpenCode |
+| 1 | Wi‑Fi con IP manual + TV falso | ⏳ Pendiente | — | — |
+| 2 | Infrarrojo (Kotlin + NEC) + diagnóstico | ⏳ Pendiente | — | — |
+| 3 | Modo híbrido + Wake‑on‑LAN | ⏳ Pendiente | — | — |
+| 4 | Descubrimiento SSDP + multi‑TV | ⏳ Pendiente | — | — |
+| 5 | UI completa, extras, integración | ⏳ Pendiente | — | — |
+
+Leyenda: ⏳ pendiente · 🔄 en curso · 👀 en revisión · 🔧 con correcciones · ✅ hecho (merge a `main`) · ⛔ bloqueado
+
+---
+
+## Tarea actual
+
+- **Fase 0 terminada y revisada** en `feat/phase-0`. Falta que Luis haga push y merge a `main`.
+- Siguiente: **fase 1** (Wi‑Fi con IP manual), a delegar a OpenCode en `feat/phase-1`, creada desde `main` después del merge.
+
+---
+
+## Checklist por fase
+
+### Fase 0: Base
+- [x] Estructura de carpetas (§6.3)
+- [x] Dependencias (§4) y `flutter pub get`
+- [x] `analysis_options.yaml` (§6.6)
+- [x] `.vscode/extensions.json` (§3.2)
+- [x] CI `.github/workflows/ci.yml` (§12.7)
+- [x] l10n es/en con gen-l10n
+- [x] Tema Material 3 claro/oscuro (§11.8)
+- [x] `core/`: Failure, exceptions, Result, UseCase, logger
+- [x] Domain: `RemoteKey` completo (§7.2), `ChannelKind`, `ChannelStatus`, `ControlMode`, `RemoteChannel`
+- [x] `CommandRoutingPolicy` (§10) + tests
+- [x] `SendRemoteKey` con fallback + tests
+- [x] `FakeRemoteChannel` + `RemotePage` provisional (estado con `Notifier`) + widget tests
+- [x] `dart format`, `flutter analyze --fatal-infos` (0 avisos), `flutter test` (26/26) en verde
+- [x] Revisión de Claude
+- [x] Commits
+- [ ] Push + merge a `main` (Luis)
+
+### Fase 1: Wi‑Fi con IP manual
+- [ ] `tool/fake_webos_tv.dart` (§12.4)
+- [ ] `WebOsSocketDataSource`: wss:3001 → ws:3000, registro, peticiones por id, suscripciones, reconexión (§9.2–9.4)
+- [ ] `webos_manifest.dart` con el manifiesto firmado y su test (§9.3.1)
+- [ ] `PointerSocketDataSource` (§9.5)
+- [ ] `SsapKeyMapper` + tests (tabla §7.2)
+- [ ] `WebOsRemoteChannel`
+- [ ] Feature `devices`: AddTvSheet (IP manual), PairingPage, `client-key` en almacenamiento seguro
+- [ ] Pestaña Control funcional por Wi‑Fi + barra de volumen
+- [ ] Prueba con el TV falso
+- [ ] Prueba con el TV real (Luis): emparejar, volumen, navegación, reabrir sin volver a emparejar
+- [ ] Revisión + commit + merge
+
+### Fase 2: Infrarrojo
+- [ ] Permisos en `AndroidManifest.xml` (§5.1)
+- [ ] `IrPlugin.kt` + `MethodChannel` (§8.3) + test JVM
+- [ ] `NecEncoder` + vectores de prueba (§8.2)
+- [ ] `LgIrCodeTable` (§7.2) con soporte de overrides
+- [ ] `IrRemoteChannel`
+- [ ] `IrDiagnosticsPage` (§11.7)
+- [ ] Validar en el TV real los códigos ⚠️ (Luis, con un celular con IR)
+- [ ] Revisión + commit + merge
+
+### Fase 3: Modo híbrido
+- [ ] Reglas de `power` (§10)
+- [ ] `WolDataSource` + MAC (lectura y edición)
+- [ ] Chips de estado en vivo, selector de modo, botones deshabilitados con su motivo
+- [ ] Checklist manual 5, 6 y 7 (§12.6)
+- [ ] Revisión + commit + merge
+
+### Fase 4: Descubrimiento y multi‑TV
+- [ ] `SsdpDataSource` + `MulticastLock`
+- [ ] Escaneo de subred como respaldo
+- [ ] DevicesPage completa (renombrar, olvidar, seleccionar)
+- [ ] Reconexión por ciclo de vida de la app y por cambio de red
+- [ ] Revisión + commit + merge
+
+### Fase 5: UI completa y extras
+- [ ] Diseño final de la §11 (D‑pad, rockers, repetición al mantener, animaciones)
+- [ ] Onboarding, Touchpad, Apps, Numpad, Keyboard, Inputs
+- [ ] Accesibilidad, modo oscuro, pantalla siempre encendida
+- [ ] Pruebas de integración (§12.5)
+- [ ] Checklist manual completo (§12.6) y cobertura ≥ 80 %
+- [ ] Revisión + commit + merge
+
+---
+
+## Pendientes de Luis (necesitan una persona o el hardware)
+
+- [ ] Modelo exacto del TV y versión de webOS
+- [ ] ¿El celular tiene emisor IR?
+- [ ] IP del TV en la red
+- [ ] Activar *LG Connect Apps* y *Mobile TV On* en el TV
+- [ ] Commit de los cambios de PLAN.md + BITACORA.md (están sin commit en `feat/phase-0`)
+- [ ] Generar una clave nueva de NVIDIA cuando se termine de configurar (la actual quedó escrita en el chat)
+- [ ] Cambiar el modelo por defecto en `~/.config/opencode/opencode.jsonc` (`z-ai/glm-5.3` fue retirado)
+
+---
+
+## Decisiones tomadas
+
+| Fecha | Decisión | Motivo |
+|---|---|---|
+| 2026-12-04 | Flutter + Kotlin, **sin Rust** | Rust no resuelve ningún problema aquí (PLAN.md §1). |
+| 2026-12-04 | Clean Architecture por features + Riverpod | PLAN.md §6. |
+| 2026-12-04 | Manifiesto firmado copiado de aiowebostv (Apache‑2.0) | No se puede generar; es público (PLAN.md §9.3.1). |
+| 2026-12-04 | Claude solo orquesta y revisa; OpenCode implementa | Ahorrar tokens de Claude. |
+| 2026-12-04 | Modelo de OpenCode: `nemotron-3-ultra-550b-a55b` | `kimi-k3.1-pro` saturado (503); `glm-5.3` y `nemotron-3-super` retirados. |
+
+---
+
+## Registro (más reciente arriba)
+
+### 2026-12-04
+- **Claude (cierre fase 0):** OpenCode aplicó las correcciones. `flutter analyze --fatal-infos` → *No issues found*. `flutter test` → 26/26 (nuevo test: YouTube deshabilitado sin Wi‑Fi). Estado con `Notifier` de Riverpod 3. 9 commits en inglés, sin marca de agua, autor `luis2000`. Los commits 5 y 6 del plan quedaron unidos en `fe5aa53`; se acepta.
+  - ⚠️ **Incidente:** OpenCode ejecutó `git restore PLAN.md` porque la orden "do NOT modify PLAN.md" la interpretó como "deja PLAN.md igual que en git". Se perdieron los cambios sin commit de PLAN.md. **Claude los recuperó** del snapshot interno de OpenCode (`~/.local/share/opencode/snapshot/...`, blob `1a421d6`, hash verificado) y los commiteó en `docs:`.
+  - **Lección para las próximas instrucciones:** commitear siempre PLAN.md y BITACORA.md **antes** de delegar, y agregar a cada instrucción: *"Never run git restore/checkout/reset/stash/clean on files you did not change."*
+- **Claude (revisión fase 0):** OpenCode terminó la fase 0. ✅ 25/25 tests. ✅ Domain sin Flutter ni `dart:io`. ❌ `flutter analyze`: 8 warnings + 76 infos (la CI usa `--fatal-infos`). ❌ El estado de Riverpod usaba clases mutables en `Provider` (la UI no se redibuja). Se devolvieron las correcciones a OpenCode (misma sesión) junto con el pedido de commits separados. Estado: 🔧.
+  - Desviaciones aceptadas: `ChannelKind` vive en `core/error/failures.dart` (lo usa `Failure`) y se re‑exporta desde domain. Se usa `unit` de fpdart. El archivo de providers importa `data/` porque es el punto de armado de dependencias (permitido por §6.6).
+- **Luis:** decidió que las IAs hagan commits en inglés, uno por cada feat/fix, sin marca de agua (ver Convención de commits).
+- **Claude:** creó la bitácora y la guía de OpenCode y NVIDIA en `Escritorio\ias`.
+- **Claude → OpenCode:** fase 0 delegada en `feat/phase-0` con `nemotron-3-ultra`. En curso.
+- **Claude:** resolvió el "Authorization failed" de OpenCode. La clave vieja seguía guardada en `opencode.db`; Luis la reemplazó con `opencode auth login nvidia`.
+- **Claude:** primer intento con `kimi-k3.1-pro`: falló por la clave vencida. No se cambió nada en el repo.
+- **Claude:** PLAN.md ampliado a especificación completa (§1–§15) + manifiesto firmado (§9.3.1).
+- **Luis:** commit inicial `3dc6305` (proyecto Flutter + PLAN.md).
+
+---
+
+## Cómo actualizar esta bitácora (obligatorio para cada IA)
+
+1. **Al empezar:** leer PLAN.md y esta bitácora. Marcar la fase como 🔄 y poner la rama y el responsable.
+2. **Al terminar:**
+   - Marcar los ítems hechos `[x]` en el checklist.
+   - Agregar una entrada en **Registro** con la fecha, quién, qué se hizo, el resultado de `analyze`/`test` y las desviaciones del plan.
+3. **Si algo bloquea:** marcar ⛔, explicar en Registro y, si necesita a una persona, agregarlo a **Pendientes de Luis**.
+4. **No borrar entradas antiguas del Registro.** Solo agregar.
+5. Las decisiones nuevas van a **Decisiones tomadas**. Si contradicen PLAN.md, actualizar también PLAN.md.
