@@ -1,0 +1,15 @@
+// .vscode/extensions.json
+{
+  "recommendations": [
+    "Dart-Code.dart-code",
+    "Dart-Code.flutter",
+    "robert-brunhage.flutter-riverpod-snippets",
+    "nash.awesome-flutter-snippets",
+    "usernamehw.errorlens",
+    "ryanluker.vscode-coverage-gutters",
+    "fwcd.kotlin",
+    "redhat.vscode-xml",
+    "eamodio.gitlens",
+    "github.vscode-github-actions"
+  ]
+}
