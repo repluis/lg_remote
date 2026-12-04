@@ -34,8 +34,8 @@ Registro vivo del trabajo. **Toda IA o persona que trabaje en el proyecto debe l
 | Fase | Descripción (PLAN.md §13) | Estado | Rama | Responsable |
 |---|---|---|---|---|
 | Plan | Especificación completa en PLAN.md | ✅ Hecho | `main` | Claude |
-| 0 | Base: estructura, dependencias, lints, CI, l10n, tema, domain, routing policy | 👀 Lista, falta merge de Luis | `feat/phase-0` | OpenCode |
-| 1 | Wi‑Fi con IP manual + TV falso | ⏳ Pendiente | — | — |
+| 0 | Base: estructura, dependencias, lints, CI, l10n, tema, domain, routing policy | ✅ Hecho (en `main`) | `feat/phase-0` | OpenCode |
+| 1 | Wi‑Fi con IP manual + TV falso | 🔄 En curso | `feat/phase-1` | OpenCode |
 | 2 | Infrarrojo (Kotlin + NEC) + diagnóstico | ⏳ Pendiente | — | — |
 | 3 | Modo híbrido + Wake‑on‑LAN | ⏳ Pendiente | — | — |
 | 4 | Descubrimiento SSDP + multi‑TV | ⏳ Pendiente | — | — |
@@ -47,8 +47,8 @@ Leyenda: ⏳ pendiente · 🔄 en curso · 👀 en revisión · 🔧 con correcc
 
 ## Tarea actual
 
-- **Fase 0 terminada y revisada** en `feat/phase-0`. Falta que Luis haga push y merge a `main`.
-- Siguiente: **fase 1** (Wi‑Fi con IP manual), a delegar a OpenCode en `feat/phase-1`, creada desde `main` después del merge.
+- **Fase 1** (Wi‑Fi con IP manual), delegada a OpenCode el 2026-12-04 en `feat/phase-1`.
+- Siguiente paso: cuando OpenCode termine, Claude revisa contra el checklist de la fase 1. Después Luis prueba con el TV real.
 
 ---
 
@@ -70,7 +70,7 @@ Leyenda: ⏳ pendiente · 🔄 en curso · 👀 en revisión · 🔧 con correcc
 - [x] `dart format`, `flutter analyze --fatal-infos` (0 avisos), `flutter test` (26/26) en verde
 - [x] Revisión de Claude
 - [x] Commits
-- [ ] Push + merge a `main` (Luis)
+- [x] Push + merge a `main`
 
 ### Fase 1: Wi‑Fi con IP manual
 - [ ] `tool/fake_webos_tv.dart` (§12.4)
@@ -122,10 +122,10 @@ Leyenda: ⏳ pendiente · 🔄 en curso · 👀 en revisión · 🔧 con correcc
 ## Pendientes de Luis (necesitan una persona o el hardware)
 
 - [ ] Modelo exacto del TV y versión de webOS
-- [ ] ¿El celular tiene emisor IR?
-- [ ] IP del TV en la red
+- [x] ¿El celular tiene emisor IR? → **No.** TECNO KJ7 (Android 14) no tiene `consumerir`. Para probar la fase 2 hace falta otro equipo con IR.
+- [ ] IP del TV en la red (el celular está en `192.168.0.x`, IP `192.168.0.106`)
 - [ ] Activar *LG Connect Apps* y *Mobile TV On* en el TV
-- [ ] Commit de los cambios de PLAN.md + BITACORA.md (están sin commit en `feat/phase-0`)
+- [ ] Revocar el token de GitHub que está en `.git/config` (quedó expuesto en el chat) y quitarlo de la URL del remoto
 - [ ] Generar una clave nueva de NVIDIA cuando se termine de configurar (la actual quedó escrita en el chat)
 - [ ] Cambiar el modelo por defecto en `~/.config/opencode/opencode.jsonc` (`z-ai/glm-5.3` fue retirado)
 
@@ -146,6 +146,9 @@ Leyenda: ⏳ pendiente · 🔄 en curso · 👀 en revisión · 🔧 con correcc
 ## Registro (más reciente arriba)
 
 ### 2026-12-04
+- **Claude → OpenCode:** fase 1 delegada en `feat/phase-1`.
+- **Claude:** fase 0 subida a `origin/main` (`e519a44`). Se agregó `.gitattributes` (LF en el repo) para eliminar los cambios "fantasma" por finales de línea (`59ababb`).
+- **Claude:** celular de pruebas detectado: TECNO KJ7, Android 14, sin IR. Instalación del APK debug en curso.
 - **Claude (cierre fase 0):** OpenCode aplicó las correcciones. `flutter analyze --fatal-infos` → *No issues found*. `flutter test` → 26/26 (nuevo test: YouTube deshabilitado sin Wi‑Fi). Estado con `Notifier` de Riverpod 3. 9 commits en inglés, sin marca de agua, autor `luis2000`. Los commits 5 y 6 del plan quedaron unidos en `fe5aa53`; se acepta.
   - ⚠️ **Incidente:** OpenCode ejecutó `git restore PLAN.md` porque la orden "do NOT modify PLAN.md" la interpretó como "deja PLAN.md igual que en git". Se perdieron los cambios sin commit de PLAN.md. **Claude los recuperó** del snapshot interno de OpenCode (`~/.local/share/opencode/snapshot/...`, blob `1a421d6`, hash verificado) y los commiteó en `docs:`.
   - **Lección para las próximas instrucciones:** commitear siempre PLAN.md y BITACORA.md **antes** de delegar, y agregar a cada instrucción: *"Never run git restore/checkout/reset/stash/clean on files you did not change."*
