@@ -12,6 +12,7 @@ import '../../domain/repositories/remote_channel.dart';
 /// IR channel implementation that just logs the key sent.
 /// Used in Phase 0 for the provisional UI.
 class LoggingIrChannel implements RemoteChannel {
+  const LoggingIrChannel();
   @override
   final ChannelKind kind = ChannelKind.ir;
 
