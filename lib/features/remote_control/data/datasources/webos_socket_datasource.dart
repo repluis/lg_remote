@@ -25,19 +25,32 @@ abstract interface class WebSocketFactory {
 }
 
 /// Default implementation using `web_socket_channel`.
+///
+/// Waits for the handshake, so an unreachable TV fails here instead of
+/// looking connected until the first message.
 class DefaultWebSocketFactory implements WebSocketFactory {
+  DefaultWebSocketFactory({this.handshakeTimeout = const Duration(seconds: 4)});
+
+  final Duration handshakeTimeout;
+
   @override
   Future<WebSocketChannel> connect(
     String url, {
     HttpClient? customClient,
   }) async {
-    if (customClient != null) {
-      return IOWebSocketChannel.connect(
-        Uri.parse(url),
-        customClient: customClient,
-      );
+    final channel = customClient != null
+        ? IOWebSocketChannel.connect(Uri.parse(url), customClient: customClient)
+        : WebSocketChannel.connect(Uri.parse(url));
+    try {
+      await channel.ready.timeout(handshakeTimeout);
+      return channel;
+    } on TimeoutException {
+      unawaited(channel.sink.close().catchError((_) {}));
+      throw SocketException('Handshake timed out: $url');
+    } on Exception {
+      unawaited(channel.sink.close().catchError((_) {}));
+      rethrow;
     }
-    return WebSocketChannel.connect(Uri.parse(url));
   }
 }
 
@@ -126,9 +139,18 @@ class WebOsSocketDataSource {
   bool get isSecure => _secureConnection;
 
   /// Connects to the TV, trying wss:3001 first, then falling back to ws:3000.
-  Future<Either<Exception, void>> connect() async {
-    if (isConnected) return const Right(null);
+  ///
+  /// Concurrent calls share the same attempt.
+  Future<Either<Exception, void>> connect() {
+    if (isConnected) return Future.value(const Right(null));
+    return _pendingConnect ??= _connect().whenComplete(
+      () => _pendingConnect = null,
+    );
+  }
 
+  Future<Either<Exception, void>>? _pendingConnect;
+
+  Future<Either<Exception, void>> _connect() async {
     _updateStatus(WebOsConnectionStatus.connecting);
 
     // Try secure connection first (wss://IP:3001)

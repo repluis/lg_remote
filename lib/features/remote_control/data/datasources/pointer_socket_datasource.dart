@@ -186,6 +186,14 @@ class PointerSocketDataSource {
     return const Right(null);
   }
 
+  /// Drops the pointer socket (e.g. after the main socket reconnects, since
+  /// the TV hands out a new socket path per session).
+  void reset() {
+    _moveBatchTimer?.cancel();
+    _pointerChannel?.sink.close(ws_status.normalClosure);
+    _pointerChannel = null;
+  }
+
   /// Disposes the pointer socket.
   void dispose() {
     _moveBatchTimer?.cancel();

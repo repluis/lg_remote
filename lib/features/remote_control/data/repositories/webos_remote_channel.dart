@@ -18,8 +18,10 @@ import '../datasources/pointer_socket_datasource.dart'
     show PointerSocketDataSource;
 import '../datasources/webos_socket_datasource.dart'
     show WebOsSocketDataSource, WebOsConnectionStatus;
+import '../mappers/connection_info_mapper.dart';
 import '../mappers/ssap_key_mapper.dart';
-import '../models/ssap_message_model.dart' show PairingResultPatterns;
+import '../models/ssap_message_model.dart'
+    show PairingResult, PairingResultPatterns;
 
 /// WebOS remote channel for Wi‑Fi control.
 class WebOsRemoteChannel implements RemoteChannel {
@@ -29,39 +31,76 @@ class WebOsRemoteChannel implements RemoteChannel {
     required this.keyMapper,
     String? initialClientKey,
   }) : _clientKey = initialClientKey,
-       _volumeController = StreamController<VolumeState>.broadcast();
+       _volumeController = StreamController<VolumeState>.broadcast() {
+    _socketStatusSub = socketDataSource.statusStream.listen(_onSocketStatus);
+  }
 
   final WebOsSocketDataSource socketDataSource;
   final PointerSocketDataSource pointerDataSource;
   final SsapKeyMapper keyMapper;
   final String? _clientKey;
   final StreamController<VolumeState> _volumeController;
+  final _statusController = StreamController<ChannelStatus>.broadcast();
+  late final StreamSubscription<WebOsConnectionStatus> _socketStatusSub;
 
   String? get clientKey => _clientKey ?? socketDataSource.effectiveClientKey;
 
   bool _isInitialized = false;
+  bool _hadSession = false;
+  bool _isDisposed = false;
+  Future<Result<Unit>>? _pendingConnect;
+  ChannelStatus _status = const ChannelStatus.unavailable('Disconnected');
   bool _isMute = false;
   int _currentVolume = 0;
   Timer? _volumeSubscriptionTimer;
+  StreamSubscription<Map<String, dynamic>>? _volumeSub;
+
+  /// How long to wait for the TV to answer the register message.
+  static const _registerTimeout = Duration(seconds: 5);
 
   @override
   ChannelKind get kind => ChannelKind.wifi;
 
+  /// Current status. Available only once registered with the TV.
+  ChannelStatus get currentStatus => _status;
+
   @override
-  Stream<ChannelStatus> watchStatus() {
-    return socketDataSource.statusStream.map((status) {
-      return switch (status) {
-        WebOsConnectionStatus.disconnected => const ChannelStatus.unavailable(
-          'Disconnected',
-        ),
-        WebOsConnectionStatus.connecting => const ChannelStatus.connecting(),
-        WebOsConnectionStatus.connected => const ChannelStatus.available(),
-        WebOsConnectionStatus.reconnecting => const ChannelStatus.connecting(),
-        WebOsConnectionStatus.failed => const ChannelStatus.unavailable(
-          'Connection failed',
-        ),
-      };
-    });
+  Stream<ChannelStatus> watchStatus() async* {
+    yield _status;
+    yield* _statusController.stream;
+  }
+
+  void _setStatus(ChannelStatus status) {
+    if (_isDisposed || status == _status) return;
+    _status = status;
+    _statusController.add(status);
+  }
+
+  /// Follows the socket: a drop invalidates the registration, and an
+  /// automatic reconnection registers again.
+  void _onSocketStatus(WebOsConnectionStatus status) {
+    switch (status) {
+      case WebOsConnectionStatus.connected:
+        if (!_isInitialized && _pendingConnect == null && _hadSession) {
+          connect();
+        }
+      case WebOsConnectionStatus.connecting:
+      case WebOsConnectionStatus.reconnecting:
+        _dropSession();
+        _setStatus(const ChannelStatus.connecting());
+      case WebOsConnectionStatus.disconnected:
+      case WebOsConnectionStatus.failed:
+        _dropSession();
+        if (_pendingConnect == null) {
+          _setStatus(const ChannelStatus.unavailable('Disconnected'));
+        }
+    }
+  }
+
+  void _dropSession() {
+    if (!_isInitialized) return;
+    _isInitialized = false;
+    pointerDataSource.reset();
   }
 
   @override
@@ -78,12 +117,10 @@ class WebOsRemoteChannel implements RemoteChannel {
       return Left(Failure.unsupportedKey(key.label, ChannelKind.wifi));
     }
 
-    // Ensure initialized
+    // Ensure connected and registered
     if (!_isInitialized) {
-      final initResult = await _initialize();
-      if (initResult.isLeft()) {
-        return Left(_mapException(initResult.fold((l) => l, (r) => null)!));
-      }
+      final connected = await connect();
+      if (connected case Left(:final value)) return Left(value);
     }
 
     final command = commandResult.fold((l) => throw StateError(l), (r) => r);
@@ -104,11 +141,51 @@ class WebOsRemoteChannel implements RemoteChannel {
 
   /// Connects, registers with the stored client key and starts subscriptions.
   ///
-  /// Safe to call more than once; it only initializes the first time.
-  Future<Result<Unit>> connect() async {
-    if (_isInitialized) return const Right(unit);
+  /// Safe to call more than once: concurrent calls share one attempt and it
+  /// returns immediately once registered.
+  Future<Result<Unit>> connect() {
+    if (_isInitialized) return Future.value(const Right(unit));
+    return _pendingConnect ??= _connect().whenComplete(
+      () => _pendingConnect = null,
+    );
+  }
+
+  Future<Result<Unit>> _connect() async {
+    _setStatus(const ChannelStatus.connecting());
     final result = await _initialize();
-    return result.fold((e) => Left(_mapException(e)), (_) => const Right(unit));
+    return result.fold(
+      (e) {
+        _setStatus(ChannelStatus.unavailable(e.toString()));
+        return Left(_mapException(e));
+      },
+      (_) {
+        _hadSession = true;
+        _setStatus(const ChannelStatus.available());
+        return const Right(unit);
+      },
+    );
+  }
+
+  /// Retries [connect] every [interval] until it succeeds or [timeout]
+  /// passes (used after turning the TV on, PLAN.md §9.6).
+  Future<bool> reconnect({
+    Duration timeout = const Duration(seconds: 20),
+    Duration interval = const Duration(seconds: 2),
+  }) async {
+    final deadline = DateTime.now().add(timeout);
+    while (!_isDisposed) {
+      if ((await connect()).isRight()) return true;
+      if (DateTime.now().add(interval).isAfter(deadline)) return false;
+      await Future<void>.delayed(interval);
+    }
+    return false;
+  }
+
+  /// MAC address reported by the TV, normalized, or null if unknown.
+  Future<String?> fetchMacAddress() async {
+    if (!_isInitialized) return null;
+    final result = await socketDataSource.request(connectionInfoUri, {});
+    return result.fold((_) => null, macFromConnectionInfo);
   }
 
   /// Initializes the connection and starts volume subscription.
@@ -122,15 +199,23 @@ class WebOsRemoteChannel implements RemoteChannel {
     // Register with the stored client key; without it the TV rejects requests.
     final key = _clientKey ?? socketDataSource.effectiveClientKey;
     if (key == null) return const Left(NotPairedException());
-    final registration = await socketDataSource
-        .register(clientKey: key)
-        .firstWhere(
-          (r) => r.maybeWhen(
-            connecting: () => false,
-            waitingUser: () => false,
-            orElse: () => true,
-          ),
-        );
+    final PairingResult registration;
+    try {
+      registration = await socketDataSource
+          .register(clientKey: key)
+          .firstWhere(
+            (r) => r.maybeWhen(
+              connecting: () => false,
+              waitingUser: () => false,
+              orElse: () => true,
+            ),
+          )
+          .timeout(_registerTimeout);
+    } on TimeoutException {
+      return const Left(RequestTimeoutException());
+    } on StateError {
+      return const Left(NotPairedException());
+    }
     final registered = registration.maybeWhen(
       registered: (_) => true,
       orElse: () => false,
@@ -157,6 +242,7 @@ class WebOsRemoteChannel implements RemoteChannel {
   /// Starts the volume subscription.
   Future<void> _startVolumeSubscription() async {
     _volumeSubscriptionTimer?.cancel();
+    await _volumeSub?.cancel();
 
     final subscription = socketDataSource.subscribe('ssap://audio/getVolume');
     _volumeSubscriptionTimer = Timer.periodic(const Duration(seconds: 30), (_) {
@@ -166,7 +252,7 @@ class WebOsRemoteChannel implements RemoteChannel {
       });
     });
 
-    subscription.listen(
+    _volumeSub = subscription.listen(
       _handleVolumeEvent,
       onError: (e) {
         AppLogger.warning(
@@ -251,8 +337,12 @@ class WebOsRemoteChannel implements RemoteChannel {
 
   /// Disposes the channel and closes subscriptions.
   void dispose() {
+    _isDisposed = true;
+    _socketStatusSub.cancel();
+    _volumeSub?.cancel();
     _volumeSubscriptionTimer?.cancel();
     _volumeController.close();
+    _statusController.close();
     socketDataSource.dispose();
     pointerDataSource.dispose();
   }
