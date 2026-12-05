@@ -1,0 +1,33 @@
+{
+  "type": "response",
+  "id": "list_apps_1",
+  "payload": {
+    "returnValue": true,
+    "apps": [
+      {
+        "id": "com.webos.app.livetv",
+        "title": "Live TV",
+        "largeIcon": "http://fake.tv/icon/livetv.png",
+        "icon": "http://fake.tv/icon/livetv.png"
+      },
+      {
+        "id": "netflix",
+        "title": "Netflix",
+        "largeIcon": "http://fake.tv/icon/netflix.png",
+        "icon": "http://fake.tv/icon/netflix.png"
+      },
+      {
+        "id": "youtube.leanback.v4",
+        "title": "YouTube",
+        "largeIcon": "http://fake.tv/icon/youtube.png",
+        "icon": "http://fake.tv/icon/youtube.png"
+      },
+      {
+        "id": "amazon",
+        "title": "Prime Video",
+        "largeIcon": "http://fake.tv/icon/prime.png",
+        "icon": "http://fake.tv/icon/prime.png"
+      }
+    ]
+  }
+}

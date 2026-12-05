@@ -1,0 +1,9 @@
+{
+  "type": "response",
+  "id": "get_volume_1",
+  "payload": {
+    "returnValue": true,
+    "volume": 15,
+    "muted": false
+  }
+}

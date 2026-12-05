@@ -1,0 +1,7 @@
+{
+  "type": "registered",
+  "id": "register_0",
+  "payload": {
+    "client-key": "fake-client-key"
+  }
+}

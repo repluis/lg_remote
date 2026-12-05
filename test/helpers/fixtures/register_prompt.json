@@ -1,0 +1,7 @@
+{
+  "type": "response",
+  "id": "register_0",
+  "payload": {
+    "pairingType": "PROMPT"
+  }
+}

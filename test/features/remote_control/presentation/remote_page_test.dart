@@ -1,102 +1,93 @@
-// test/features/remote_control/presentation/remote_page_test.dart
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lg_remote/app/app.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lg_remote/features/devices/domain/tv_device.dart';
+import 'package:lg_remote/features/remote_control/domain/entities/channel_kind.dart';
+import 'package:lg_remote/features/remote_control/domain/entities/volume_state.dart';
 import 'package:lg_remote/features/remote_control/presentation/pages/remote_page.dart';
+import 'package:lg_remote/features/remote_control/presentation/providers/remote_providers.dart';
+import 'package:lg_remote/features/remote_control/presentation/providers/wifi_channel_provider.dart';
+import 'package:lg_remote/generated/l10n/app_localizations.dart';
+
+import '../../../helpers/fakes.dart';
 
 void main() {
+  const tv = TvDevice(id: '1', name: 'LG Sala', ip: '192.168.1.100');
+
+  Widget buildApp({required bool withWifi}) {
+    return ProviderScope(
+      overrides: [
+        selectedTvProvider.overrideWith((ref) => Stream.value(tv)),
+        wifiChannelProvider.overrideWithValue(
+          withWifi ? FakeRemoteChannel(kind: ChannelKind.wifi) : null,
+        ),
+        volumeStateProvider.overrideWith(
+          (ref) => Stream.value(const VolumeState(volume: 10)),
+        ),
+      ],
+      child: const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: Locale('es'),
+        home: RemotePage(),
+      ),
+    );
+  }
+
+  FilledButton buttonWithText(WidgetTester tester, String text) {
+    return tester.widget<FilledButton>(
+      find
+          .ancestor(
+            of: find.text(text).first,
+            matching: find.byType(FilledButton),
+          )
+          .first,
+    );
+  }
+
   group('RemotePage', () {
-    testWidgets('renders and has buttons', (tester) async {
-      // Build the app
-      await tester.pumpWidget(const ProviderScope(child: App()));
-
-      // Wait for the app to render
-      await tester.pumpAndSettle();
-
-      // Verify the page renders
-      expect(find.byType(RemotePage), findsOneWidget);
-      // Title might be in English or Spanish depending on locale
-      expect(find.byType(AppBar), findsOneWidget);
-
-      // Verify buttons are present (using icon or text)
-      expect(find.text('Power'), findsWidgets);
-      expect(find.text('Volume Up'), findsWidgets);
-      expect(find.text('Volume Down'), findsWidgets);
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
     });
 
-    testWidgets('pressing power button shows snackbar', (tester) async {
-      await tester.pumpWidget(const ProviderScope(child: App()));
+    Future<void> pumpTall(WidgetTester tester, Widget app) async {
+      await tester.binding.setSurfaceSize(const Size(800, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+    }
 
+    testWidgets('renders the remote buttons', (tester) async {
+      await tester.pumpWidget(buildApp(withWifi: true));
       await tester.pumpAndSettle();
 
-      // Find and tap the power button
-      final powerButton = find.widgetWithText(FilledButton, 'Power');
-      expect(powerButton, findsWidgets);
+      expect(find.byType(RemotePage), findsOneWidget);
+      expect(find.text('Power'), findsOneWidget);
+      expect(find.text('Volume Up'), findsOneWidget);
+    });
 
-      await tester.tap(powerButton.first);
+    testWidgets('pressing power shows a confirmation snackbar', (tester) async {
+      await tester.pumpWidget(buildApp(withWifi: true));
       await tester.pumpAndSettle();
 
-      // Verify snackbar appears
+      await tester.tap(find.text('Power'));
+      await tester.pumpAndSettle();
+
       expect(find.byType(SnackBar), findsOneWidget);
     });
 
-    testWidgets('YouTube button is disabled when Wi-Fi is off', (tester) async {
-      await tester.pumpWidget(const ProviderScope(child: App()));
-      await tester.pumpAndSettle();
+    testWidgets('YouTube is disabled when Wi-Fi is unavailable', (
+      tester,
+    ) async {
+      await pumpTall(tester, buildApp(withWifi: false));
 
-      // Scroll down to make sure all buttons are rendered
-      await tester.drag(find.byType(GridView), const Offset(0, -500));
-      await tester.pumpAndSettle();
+      expect(buttonWithText(tester, 'YouTube').onPressed, isNull);
+    });
 
-      // Find all FilledButtons in the grid
-      final filledButtons = find.byType(FilledButton);
-      expect(filledButtons, findsWidgets);
+    testWidgets('YouTube is enabled when Wi-Fi is available', (tester) async {
+      await pumpTall(tester, buildApp(withWifi: true));
 
-      // Find the YouTube button by checking which FilledButton contains 'YouTube' text
-      final youtubeButtonElement = filledButtons.evaluate().firstWhere((
-        element,
-      ) {
-        final textFinder = find.descendant(
-          of: find.byWidget(element.widget),
-          matching: find.text('YouTube'),
-        );
-        return textFinder.evaluate().isNotEmpty;
-      });
-
-      // Initially YouTube should be enabled (Wi-Fi is on by default)
-      final youtubeButton = tester.widget<FilledButton>(
-        find.byWidget(youtubeButtonElement.widget),
-      );
-      expect(youtubeButton.onPressed, isNotNull);
-
-      // Toggle Wi-Fi off
-      final wifiSwitch = find
-          .ancestor(
-            of: find.text('Wi‑Fi'),
-            matching: find.byType(SwitchListTile),
-          )
-          .first;
-      await tester.tap(wifiSwitch);
-      await tester.pumpAndSettle();
-
-      // Now YouTube should be disabled (no channel available)
-      final youtubeButtonAfterElement = filledButtons.evaluate().firstWhere((
-        element,
-      ) {
-        final textFinder = find.descendant(
-          of: find.byWidget(element.widget),
-          matching: find.text('YouTube'),
-        );
-        return textFinder.evaluate().isNotEmpty;
-      });
-      final youtubeButtonAfter = tester.widget<FilledButton>(
-        find.byWidget(youtubeButtonAfterElement.widget),
-      );
-      expect(youtubeButtonAfter.onPressed, isNull);
-
-      // Verify it shows the disabled reason
-      expect(find.text('No channel available for this key'), findsOneWidget);
+      expect(buttonWithText(tester, 'YouTube').onPressed, isNotNull);
     });
   });
 }

@@ -1,5 +1,5 @@
 // test/helpers/fakes.dart
-import 'dart:async';
+// Fakes and mocks for testing.
 
 import 'package:fpdart/fpdart.dart';
 
@@ -83,7 +83,6 @@ class LoggingIrChannel implements RemoteChannel {
 
   @override
   Future<Result<Unit>> send(RemoteKey key) async {
-    // Log the key and channel for debugging
     // ignore: avoid_print
     print('[IR] Sending key: ${key.label}');
     return const Right(unit);
@@ -105,7 +104,6 @@ class LoggingWifiChannel implements RemoteChannel {
 
   @override
   Future<Result<Unit>> send(RemoteKey key) async {
-    // Log the key and channel for debugging
     // ignore: avoid_print
     print('[Wi‑Fi] Sending key: ${key.label}');
     return const Right(unit);

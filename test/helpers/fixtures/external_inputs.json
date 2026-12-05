@@ -1,0 +1,29 @@
+{
+  "type": "response",
+  "id": "external_inputs_1",
+  "payload": {
+    "returnValue": true,
+    "devices": [
+      {
+        "id": "HDMI_1",
+        "label": "HDMI 1",
+        "icon": "HDMI_1"
+      },
+      {
+        "id": "HDMI_2",
+        "label": "HDMI 2",
+        "icon": "HDMI_2"
+      },
+      {
+        "id": "HDMI_3",
+        "label": "HDMI 3",
+        "icon": "HDMI_3"
+      },
+      {
+        "id": "AV_1",
+        "label": "AV",
+        "icon": "AV_1"
+      }
+    ]
+  }
+}
