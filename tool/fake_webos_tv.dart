@@ -8,10 +8,39 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+/// MAC reported by `getinfo` and accepted by the Wake‑on‑LAN listener.
+const _fakeMac = 'aa:bb:cc:dd:ee:ff';
+
 /// Simulated TV state.
 class _TvState {
   int volume = 15;
   bool mute = false;
+
+  /// False after `ssap://system/turnOff` until a magic packet arrives.
+  bool poweredOn = true;
+  final Set<WebSocket> sockets = {};
+
+  /// Turns the TV off: drops every connection and refuses new ones.
+  void turnOff() {
+    poweredOn = false;
+    print('TV OFF (send Wake‑on‑LAN to $_fakeMac to turn it on)');
+    for (final s in sockets.toList()) {
+      s.close();
+    }
+    sockets.clear();
+    _volumeSubscribers.clear();
+  }
+
+  /// Turns the TV on after a short boot.
+  void wake() {
+    if (poweredOn) return;
+    print('Magic packet received, booting…');
+    Timer(const Duration(seconds: 3), () {
+      poweredOn = true;
+      print('TV ON');
+    });
+  }
+
   final Set<WebSocket> _volumeSubscribers = {};
 
   void addVolumeSubscriber(WebSocket socket) {
@@ -71,9 +100,16 @@ void main() async {
 
   final tvState = _TvState();
   const clientKey = 'fake-client-key';
+  await _listenWakeOnLan(tvState);
 
   // Main WebSocket handler
   await for (final request in server) {
+    if (!tvState.poweredOn) {
+      // A TV in standby does not answer.
+      request.response.statusCode = HttpStatus.serviceUnavailable;
+      await request.response.close();
+      continue;
+    }
     if (WebSocketTransformer.isUpgradeRequest(request)) {
       final wsUrl =
           '${request.uri.scheme}://${request.headers.host}${request.uri.path}';
@@ -81,6 +117,7 @@ void main() async {
           request.headers.host ?? InternetAddress.loopbackIPv4.address;
       final remoteIp = request.connectionInfo?.remoteAddress;
       final webSocket = await WebSocketTransformer.upgrade(request);
+      tvState.sockets.add(webSocket);
       print('New WebSocket connection from $remoteIp');
 
       webSocket.listen(
@@ -94,6 +131,7 @@ void main() async {
         ),
         onDone: () {
           print('WebSocket closed');
+          tvState.sockets.remove(webSocket);
           tvState.removeVolumeSubscriber(webSocket);
         },
         onError: (error) {
@@ -108,6 +146,29 @@ void main() async {
         ..close();
     }
   }
+}
+
+/// Listens for Wake‑on‑LAN magic packets (UDP 9) for [_fakeMac].
+Future<void> _listenWakeOnLan(_TvState tvState) async {
+  final RawDatagramSocket udp;
+  try {
+    udp = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 9);
+  } on SocketException catch (e) {
+    print('Wake‑on‑LAN listener disabled (UDP 9 busy?): $e');
+    return;
+  }
+  print('Wake‑on‑LAN listener on udp://0.0.0.0:9 for $_fakeMac');
+  final mac = [for (final p in _fakeMac.split(':')) int.parse(p, radix: 16)];
+  udp.listen((event) {
+    if (event != RawSocketEvent.read) return;
+    for (var d = udp.receive(); d != null; d = udp.receive()) {
+      final data = d.data;
+      if (data.length < 102 || data.take(6).any((b) => b != 0xFF)) continue;
+      final matches =
+          List.generate(6, (i) => data[6 + i]).toString() == mac.toString();
+      if (matches) tvState.wake();
+    }
+  });
 }
 
 /// Handles incoming WebSocket messages for the main socket.
@@ -246,11 +307,16 @@ void _handleRequest(
     case 'ssap://com.webos.service.connectionmanager/getinfo':
       _sendResponse(socket, id, {
         'returnValue': true,
-        'macAddress': 'aa:bb:cc:dd:ee:ff',
+        'wiredInfo': {'macAddress': _fakeMac, 'state': 'connected'},
+        'wifiInfo': {
+          'macAddress': '00:00:00:00:00:00',
+          'state': 'disconnected',
+        },
       });
       break;
     case 'ssap://system/turnOff':
       _sendResponse(socket, id, {'returnValue': true});
+      Timer(const Duration(milliseconds: 300), tvState.turnOff);
       break;
     case 'ssap://system.launcher/launch':
       _sendResponse(socket, id, {'returnValue': true});
