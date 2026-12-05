@@ -5,6 +5,11 @@ plugins {
 }
 
 android {
+    testOptions {
+        // Android framework stubs return defaults in JVM unit tests.
+        unitTests.isReturnDefaultValues = true
+    }
+
     namespace = "com.repluis.lg_remote"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -46,4 +51,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    testImplementation("io.mockk:mockk:1.13.12")
+    testImplementation("junit:junit:4.13.2")
 }
