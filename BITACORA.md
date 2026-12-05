@@ -35,8 +35,8 @@ Registro vivo del trabajo. **Toda IA o persona que trabaje en el proyecto debe l
 |---|---|---|---|---|
 | Plan | Especificación completa en PLAN.md | ✅ Hecho | `main` | Claude |
 | 0 | Base: estructura, dependencias, lints, CI, l10n, tema, domain, routing policy | ✅ Hecho (en `main`) | `feat/phase-0` | OpenCode |
-| 1 | Wi‑Fi con IP manual + TV falso | 🔄 En curso | `feat/phase-1` | OpenCode |
-| 2 | Infrarrojo (Kotlin + NEC) + diagnóstico | ⏳ Pendiente | — | — |
+| 1 | Wi‑Fi con IP manual + TV falso | ✅ Hecho (en `main`), falta prueba con TV real | `feat/phase-1` | OpenCode + Claude |
+| 2 | Infrarrojo (Kotlin + NEC) + diagnóstico | 🔄 En curso | `feat/phase-2` | OpenCode |
 | 3 | Modo híbrido + Wake‑on‑LAN | ⏳ Pendiente | — | — |
 | 4 | Descubrimiento SSDP + multi‑TV | ⏳ Pendiente | — | — |
 | 5 | UI completa, extras, integración | ⏳ Pendiente | — | — |
@@ -47,8 +47,8 @@ Leyenda: ⏳ pendiente · 🔄 en curso · 👀 en revisión · 🔧 con correcc
 
 ## Tarea actual
 
-- **Fase 1** (Wi‑Fi con IP manual), delegada a OpenCode el 2026-12-04 en `feat/phase-1`.
-- Siguiente paso: cuando OpenCode termine, Claude revisa contra el checklist de la fase 1. Después Luis prueba con el TV real.
+- **Fase 2** (infrarrojo), delegada a OpenCode (`nemotron-3.5-super-vl`) en `feat/phase-2`.
+- **Luis:** probar la fase 1 con el TV real (IP del TV + LG Connect Apps activado).
 
 ---
 
@@ -73,15 +73,15 @@ Leyenda: ⏳ pendiente · 🔄 en curso · 👀 en revisión · 🔧 con correcc
 - [x] Push + merge a `main`
 
 ### Fase 1: Wi‑Fi con IP manual
-- [ ] `tool/fake_webos_tv.dart` (§12.4)
-- [ ] `WebOsSocketDataSource`: wss:3001 → ws:3000, registro, peticiones por id, suscripciones, reconexión (§9.2–9.4)
-- [ ] `webos_manifest.dart` con el manifiesto firmado y su test (§9.3.1)
-- [ ] `PointerSocketDataSource` (§9.5)
-- [ ] `SsapKeyMapper` + tests (tabla §7.2)
-- [ ] `WebOsRemoteChannel`
-- [ ] Feature `devices`: AddTvSheet (IP manual), PairingPage, `client-key` en almacenamiento seguro
-- [ ] Pestaña Control funcional por Wi‑Fi + barra de volumen
-- [ ] Prueba con el TV falso
+- [x] `tool/fake_webos_tv.dart` (§12.4)
+- [x] `WebOsSocketDataSource`: wss:3001 → ws:3000, registro, peticiones por id, suscripciones, reconexión (§9.2–9.4)
+- [x] `webos_manifest.dart` con el manifiesto firmado y su test (§9.3.1)
+- [x] `PointerSocketDataSource` (§9.5)
+- [x] `SsapKeyMapper` + tests (tabla §7.2)
+- [x] `WebOsRemoteChannel`
+- [x] Feature `devices`: AddTvSheet (IP manual), PairingPage, `client-key` en almacenamiento seguro
+- [x] Pestaña Control funcional por Wi‑Fi + barra de volumen
+- [x] Prueba con el TV falso
 - [ ] Prueba con el TV real (Luis): emparejar, volumen, navegación, reabrir sin volver a emparejar
 - [ ] Revisión + commit + merge
 
@@ -146,6 +146,13 @@ Leyenda: ⏳ pendiente · 🔄 en curso · 👀 en revisión · 🔧 con correcc
 ## Registro (más reciente arriba)
 
 ### 2026-12-04
+- **Claude (cierre fase 1):** ✅ `flutter analyze --fatal-infos` 0 avisos · ✅ 118/118 tests · ✅ APK debug compila · ✅ firma del manifiesto verificada carácter por carácter (445/445) · 13 commits sin marca de agua. Fusionada a `main`.
+  - **Cómo fue:** `nemotron-3-ultra` escribió el código pero se atascó con ~400 avisos de `analyze`. `nemotron-3.5-super-vl` (misma sesión) bajó a 14 en ~50 min y se estancó. **Claude intervino** y terminó.
+  - **Bugs reales que corrigió Claude:** (1) `RemotePage` modificaba un provider dentro de `build()` (excepción de Riverpod en ejecución). (2) `TabBar` sin `DefaultTabController` (la pantalla del control no abría). (3) El canal mapeaba `SocketException` a error *inesperado* en vez de *TV no alcanzable*. (4) Las teclas no soportadas abrían una conexión antes de rechazarse. (5) El TV falso devolvía la ruta del puntero con la IP del cliente. (6) El botón Conectar no se activaba con una IP inválida y nunca se veía el error de validación. (7) `PairingPage` creaba el WebSocket directo (violación de capas): ahora usa `pairingChannelFactoryProvider`.
+  - **Tests rehechos:** de `RemotePage` (fase 0, obsoletos) y de `RemotePage` con Wi‑Fi. Los tests de `devices` no tenían router inicial ni textos en español.
+  - ⚠️ **Incidente:** al detener `opencode run` con TaskStop, **la sesión siguió corriendo en el servicio de fondo de OpenCode** y sobrescribió un archivo de Claude. Hubo que detener el proceso `opencode.exe` del servicio. **Lección:** para cortar un agente hay que detener también su servicio.
+  - **Deuda técnica (para fase 5):** `TvDeviceRepository` devuelve `Either<Exception, …>` en vez de `Failure`. Los casos de uso de `devices` están todos en `tv_device.dart`. `PairingPage` todavía referencia el tipo `WebOsRemoteChannel`. Las etiquetas de los botones están en inglés y con poco contraste.
+- **Claude:** prueba de modelos NVIDIA (misma tarea, verificada con Dart): más rápidos `laguna-xs-2.1` (1,7 s) y `nemotron-3.5-super-vl` (9,6 s); `nemotron-3-ultra` 28 s; `mistral-large-4` no respondió; `gpt-oss-20b` retirado.
 - **Claude → OpenCode:** fase 1 delegada en `feat/phase-1`.
 - **Claude:** fase 0 subida a `origin/main` (`e519a44`). Se agregó `.gitattributes` (LF en el repo) para eliminar los cambios "fantasma" por finales de línea (`59ababb`).
 - **Claude:** celular de pruebas detectado: TECNO KJ7, Android 14, sin IR. Instalación del APK debug en curso.
