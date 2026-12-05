@@ -36,8 +36,8 @@ Registro vivo del trabajo. **Toda IA o persona que trabaje en el proyecto debe l
 | Plan | Especificación completa en PLAN.md | ✅ Hecho | `main` | Claude |
 | 0 | Base: estructura, dependencias, lints, CI, l10n, tema, domain, routing policy | ✅ Hecho (en `main`) | `feat/phase-0` | OpenCode |
 | 1 | Wi‑Fi con IP manual + TV falso | ✅ Hecho (en `main`), falta prueba con TV real | `feat/phase-1` | OpenCode + Claude |
-| 2 | Infrarrojo (Kotlin + NEC) + diagnóstico | 🔄 En curso | `feat/phase-2` | OpenCode |
-| 3 | Modo híbrido + Wake‑on‑LAN | ⏳ Pendiente | — | — |
+| 2 | Infrarrojo (Kotlin + NEC) + diagnóstico | ✅ Hecho (en `main`), falta probar con celular con IR | `feat/phase-2` | OpenCode + Claude |
+| 3 | Modo híbrido + Wake‑on‑LAN | ⏳ Siguiente | — | — |
 | 4 | Descubrimiento SSDP + multi‑TV | ⏳ Pendiente | — | — |
 | 5 | UI completa, extras, integración | ⏳ Pendiente | — | — |
 
@@ -47,7 +47,7 @@ Leyenda: ⏳ pendiente · 🔄 en curso · 👀 en revisión · 🔧 con correcc
 
 ## Tarea actual
 
-- **Fase 2** (infrarrojo), delegada a OpenCode (`nemotron-3.5-super-vl`) en `feat/phase-2`.
+- **Siguiente: fase 3** (modo híbrido + Wake‑on‑LAN).
 - **Luis:** probar la fase 1 con el TV real (IP del TV + LG Connect Apps activado).
 
 ---
@@ -86,12 +86,12 @@ Leyenda: ⏳ pendiente · 🔄 en curso · 👀 en revisión · 🔧 con correcc
 - [ ] Revisión + commit + merge
 
 ### Fase 2: Infrarrojo
-- [ ] Permisos en `AndroidManifest.xml` (§5.1)
-- [ ] `IrPlugin.kt` + `MethodChannel` (§8.3) + test JVM
-- [ ] `NecEncoder` + vectores de prueba (§8.2)
-- [ ] `LgIrCodeTable` (§7.2) con soporte de overrides
-- [ ] `IrRemoteChannel`
-- [ ] `IrDiagnosticsPage` (§11.7)
+- [x] Permisos en `AndroidManifest.xml` (§5.1)
+- [x] `IrPlugin.kt` + `MethodChannel` (§8.3) + test JVM
+- [x] `NecEncoder` + vectores de prueba (§8.2)
+- [x] `LgIrCodeTable` (§7.2) con soporte de overrides
+- [x] `IrRemoteChannel`
+- [x] `IrDiagnosticsPage` (§11.7)
 - [ ] Validar en el TV real los códigos ⚠️ (Luis, con un celular con IR)
 - [ ] Revisión + commit + merge
 
@@ -146,7 +146,13 @@ Leyenda: ⏳ pendiente · 🔄 en curso · 👀 en revisión · 🔧 con correcc
 ## Registro (más reciente arriba)
 
 ### 2026-12-04
-- **Claude (cierre fase 1):** ✅ `flutter analyze --fatal-infos` 0 avisos · ✅ 118/118 tests · ✅ APK debug compila · ✅ firma del manifiesto verificada carácter por carácter (445/445) · 13 commits sin marca de agua. Fusionada a `main`.
+- **Claude (cierre fase 2):** ✅ `analyze --fatal-infos` 0 · ✅ 174 tests Dart · ✅ 7 tests Kotlin (`:app:testDebugUnitTest`) · ✅ APK instalado y abre en el TECNO KJ7 · 10 commits sin marca de agua.
+  - OpenCode (`super-vl`) dejó el plugin, el encoder y el canal **sin compilar ni probar**. Luis pidió detenerlo y Claude terminó la fase.
+  - **Bugs corregidos:** import incorrecto `android.hardware.consumerir` (no compilaba), getters de frecuencia mal nombrados, `transmit` devolvía éxito **sin enviar nada** cuando no hay emisor (ahora `NO_IR_EMITTER`), tabla IR con mapa `const` inválido, faltaba `<uses-feature consumerir required=false>`, el canal nativo ausente (iOS/tests) rompía en vez de significar "sin IR".
+  - **Verificado:** los 37 códigos ✅ de §7.2 coinciden bit por bit con lo que genera `NecEncoder`.
+  - **Nuevo:** Ajustes (modo de control persistido) y Diagnóstico IR (probar cada código, marcas ✓/✗, código personalizado, overrides con pulsación larga). En un celular sin IR la entrada de diagnóstico se oculta.
+  - **Desviación:** los overrides IR son globales, no por TV (el plan decía por TV). Se ajusta en la fase 4 (multi‑TV).
+- **Claude (hotfix arranque, en `main`):** la app se quedaba **cargando para siempre**. Causas: (1) la pantalla de inicio nunca navegaba; (2) `SharedPreferences` nunca se inicializaba; (3) los streams de TVs eran *broadcast* y perdían el valor inicial; (4) nadie creaba el canal Wi‑Fi del TV seleccionado; (5) al reconectar, el canal **no se registraba con la client‑key** (el TV habría rechazado todo). Hecho en un `git worktree` aparte para no chocar con OpenCode.- **Claude (cierre fase 1):** ✅ `flutter analyze --fatal-infos` 0 avisos · ✅ 118/118 tests · ✅ APK debug compila · ✅ firma del manifiesto verificada carácter por carácter (445/445) · 13 commits sin marca de agua. Fusionada a `main`.
   - **Cómo fue:** `nemotron-3-ultra` escribió el código pero se atascó con ~400 avisos de `analyze`. `nemotron-3.5-super-vl` (misma sesión) bajó a 14 en ~50 min y se estancó. **Claude intervino** y terminó.
   - **Bugs reales que corrigió Claude:** (1) `RemotePage` modificaba un provider dentro de `build()` (excepción de Riverpod en ejecución). (2) `TabBar` sin `DefaultTabController` (la pantalla del control no abría). (3) El canal mapeaba `SocketException` a error *inesperado* en vez de *TV no alcanzable*. (4) Las teclas no soportadas abrían una conexión antes de rechazarse. (5) El TV falso devolvía la ruta del puntero con la IP del cliente. (6) El botón Conectar no se activaba con una IP inválida y nunca se veía el error de validación. (7) `PairingPage` creaba el WebSocket directo (violación de capas): ahora usa `pairingChannelFactoryProvider`.
   - **Tests rehechos:** de `RemotePage` (fase 0, obsoletos) y de `RemotePage` con Wi‑Fi. Los tests de `devices` no tenían router inicial ni textos en español.
