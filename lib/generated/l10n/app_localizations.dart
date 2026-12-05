@@ -547,6 +547,150 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Aceptar'**
   String get ok;
+
+  /// No description provided for @settingsControlSection.
+  ///
+  /// In es, this message translates to:
+  /// **'Control'**
+  String get settingsControlSection;
+
+  /// No description provided for @settingsIrDiagnostics.
+  ///
+  /// In es, this message translates to:
+  /// **'Diagnóstico de infrarrojo'**
+  String get settingsIrDiagnostics;
+
+  /// No description provided for @settingsIrDiagnosticsSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Prueba cada código IR con tu TV'**
+  String get settingsIrDiagnosticsSubtitle;
+
+  /// No description provided for @settingsNoIr.
+  ///
+  /// In es, this message translates to:
+  /// **'Este celular no tiene emisor infrarrojo'**
+  String get settingsNoIr;
+
+  /// No description provided for @irDiagTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Diagnóstico IR'**
+  String get irDiagTitle;
+
+  /// No description provided for @irDiagEmitter.
+  ///
+  /// In es, this message translates to:
+  /// **'Emisor IR'**
+  String get irDiagEmitter;
+
+  /// No description provided for @irDiagYes.
+  ///
+  /// In es, this message translates to:
+  /// **'Sí'**
+  String get irDiagYes;
+
+  /// No description provided for @irDiagNo.
+  ///
+  /// In es, this message translates to:
+  /// **'No'**
+  String get irDiagNo;
+
+  /// No description provided for @irDiagFrequencies.
+  ///
+  /// In es, this message translates to:
+  /// **'Frecuencias soportadas'**
+  String get irDiagFrequencies;
+
+  /// No description provided for @irDiagCodes.
+  ///
+  /// In es, this message translates to:
+  /// **'Códigos de LG'**
+  String get irDiagCodes;
+
+  /// No description provided for @irDiagTest.
+  ///
+  /// In es, this message translates to:
+  /// **'Probar'**
+  String get irDiagTest;
+
+  /// No description provided for @irDiagWorks.
+  ///
+  /// In es, this message translates to:
+  /// **'Funciona'**
+  String get irDiagWorks;
+
+  /// No description provided for @irDiagFails.
+  ///
+  /// In es, this message translates to:
+  /// **'No funciona'**
+  String get irDiagFails;
+
+  /// No description provided for @irDiagSent.
+  ///
+  /// In es, this message translates to:
+  /// **'Señal enviada'**
+  String get irDiagSent;
+
+  /// No description provided for @irDiagCustomTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Código personalizado'**
+  String get irDiagCustomTitle;
+
+  /// No description provided for @irDiagAddress.
+  ///
+  /// In es, this message translates to:
+  /// **'Dirección (hex)'**
+  String get irDiagAddress;
+
+  /// No description provided for @irDiagCommand.
+  ///
+  /// In es, this message translates to:
+  /// **'Comando (hex)'**
+  String get irDiagCommand;
+
+  /// No description provided for @irDiagSend.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar'**
+  String get irDiagSend;
+
+  /// No description provided for @irDiagInvalidHex.
+  ///
+  /// In es, this message translates to:
+  /// **'Valor hex inválido (00–FF)'**
+  String get irDiagInvalidHex;
+
+  /// No description provided for @irDiagOverride.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar código'**
+  String get irDiagOverride;
+
+  /// No description provided for @irDiagOverrideSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Código guardado'**
+  String get irDiagOverrideSaved;
+
+  /// No description provided for @irDiagReset.
+  ///
+  /// In es, this message translates to:
+  /// **'Restaurar'**
+  String get irDiagReset;
+
+  /// No description provided for @irDiagSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get irDiagSave;
+
+  /// No description provided for @irDiagCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get irDiagCancel;
 }
 
 class _AppLocalizationsDelegate

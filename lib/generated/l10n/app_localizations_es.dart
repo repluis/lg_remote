@@ -250,4 +250,76 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get ok => 'Aceptar';
+
+  @override
+  String get settingsControlSection => 'Control';
+
+  @override
+  String get settingsIrDiagnostics => 'Diagnóstico de infrarrojo';
+
+  @override
+  String get settingsIrDiagnosticsSubtitle => 'Prueba cada código IR con tu TV';
+
+  @override
+  String get settingsNoIr => 'Este celular no tiene emisor infrarrojo';
+
+  @override
+  String get irDiagTitle => 'Diagnóstico IR';
+
+  @override
+  String get irDiagEmitter => 'Emisor IR';
+
+  @override
+  String get irDiagYes => 'Sí';
+
+  @override
+  String get irDiagNo => 'No';
+
+  @override
+  String get irDiagFrequencies => 'Frecuencias soportadas';
+
+  @override
+  String get irDiagCodes => 'Códigos de LG';
+
+  @override
+  String get irDiagTest => 'Probar';
+
+  @override
+  String get irDiagWorks => 'Funciona';
+
+  @override
+  String get irDiagFails => 'No funciona';
+
+  @override
+  String get irDiagSent => 'Señal enviada';
+
+  @override
+  String get irDiagCustomTitle => 'Código personalizado';
+
+  @override
+  String get irDiagAddress => 'Dirección (hex)';
+
+  @override
+  String get irDiagCommand => 'Comando (hex)';
+
+  @override
+  String get irDiagSend => 'Enviar';
+
+  @override
+  String get irDiagInvalidHex => 'Valor hex inválido (00–FF)';
+
+  @override
+  String get irDiagOverride => 'Cambiar código';
+
+  @override
+  String get irDiagOverrideSaved => 'Código guardado';
+
+  @override
+  String get irDiagReset => 'Restaurar';
+
+  @override
+  String get irDiagSave => 'Guardar';
+
+  @override
+  String get irDiagCancel => 'Cancelar';
 }
