@@ -1,155 +1,119 @@
 // lib/features/remote_control/domain/services/command_routing_policy.dart
+// Routing rules of the hybrid mode (PLAN.md §10).
+
 import '../entities/channel_kind.dart';
 import '../entities/control_mode.dart';
 import '../entities/remote_key.dart';
+import '../entities/route_step.dart';
+import '../entities/routing_context.dart';
 
-/// Policy for determining which channels to try for a given key and control mode.
-/// Implements all routing rules from §10 of the specification.
+/// Decides which channels (and which exact key) to try for a key press.
 class CommandRoutingPolicy {
   const CommandRoutingPolicy();
 
-  /// Returns the ordered list of channels to try for the given key and mode.
-  /// Returns an empty list if the key cannot be sent via any available channel.
-  List<ChannelKind> orderFor(
-    RemoteKey key,
-    ControlMode mode, {
-    required bool irUp,
-    required bool wifiUp,
-  }) {
-    // Special handling for power keys
+  /// Ordered attempts for [key]. Empty when the key cannot be sent now.
+  ///
+  /// At most two steps: the preferred one and a single fallback.
+  List<RouteStep> routeFor(RemoteKey key, RoutingContext context) {
+    if (key.isPowerKey) return _routeForPower(key, context);
+
+    final candidates = switch (context.mode) {
+      ControlMode.irOnly => [ChannelKind.ir],
+      ControlMode.wifiOnly => [ChannelKind.wifi],
+      ControlMode.auto => [key.preferredChannel, _other(key.preferredChannel)],
+    };
+    return [
+      for (final channel in candidates)
+        if (_canUse(channel, key, context)) ChannelStep(channel, key),
+    ];
+  }
+
+  /// What a power key will do, or null when [key] is not a power key.
+  PowerIntent? powerIntent(RemoteKey key, RoutingContext context) {
+    if (!key.isPowerKey) return null;
+    if (key == const RemoteKey.powerOn()) return PowerIntent.on;
+    if (key == const RemoteKey.powerOff()) return PowerIntent.off;
+    if (context.mode == ControlMode.irOnly) return PowerIntent.toggle;
+    // A registered Wi‑Fi connection means the TV is on.
+    return context.wifiUp ? PowerIntent.off : PowerIntent.on;
+  }
+
+  /// Reason shown on a disabled button, or null when the key can be sent.
+  DisabledReason? disabledReason(RemoteKey key, RoutingContext context) {
+    if (routeFor(key, context).isNotEmpty) return null;
+
     if (key.isPowerKey) {
-      return _orderForPower(key, mode, irUp: irUp, wifiUp: wifiUp);
-    }
-
-    // Regular keys
-    switch (mode) {
-      case ControlMode.irOnly:
-        return _filterChannels(
-          [ChannelKind.ir],
-          key,
-          irUp: irUp,
-          wifiUp: wifiUp,
-        );
-      case ControlMode.wifiOnly:
-        return _filterChannels(
-          [ChannelKind.wifi],
-          key,
-          irUp: irUp,
-          wifiUp: wifiUp,
-        );
-      case ControlMode.auto:
-        // Order by preferred channel first, then fallback
-        final preferred = key.preferredChannel;
-        final fallback = preferred == ChannelKind.ir
-            ? ChannelKind.wifi
-            : ChannelKind.ir;
-        return _filterChannels(
-          [preferred, fallback],
-          key,
-          irUp: irUp,
-          wifiUp: wifiUp,
-        );
-    }
-  }
-
-  /// Special routing rules for power keys per §10.
-  List<ChannelKind> _orderForPower(
-    RemoteKey key,
-    ControlMode mode, {
-    required bool irUp,
-    required bool wifiUp,
-  }) {
-    switch (mode) {
-      case ControlMode.irOnly:
-        // In irOnly mode, power sends the toggle code (0x08)
-        return _filterChannels(
-          [ChannelKind.ir],
-          key,
-          irUp: irUp,
-          wifiUp: wifiUp,
-        );
-
-      case ControlMode.wifiOnly:
-        // In wifiOnly mode, only Wi‑Fi power commands
-        if (key == const RemoteKey.power() ||
-            key == const RemoteKey.powerOff()) {
-          return _filterChannels(
-            [ChannelKind.wifi],
-            key,
-            irUp: irUp,
-            wifiUp: wifiUp,
-          );
-        }
-        // powerOn has no Wi‑Fi command (WoL is separate)
-        return _filterChannels(
-          [ChannelKind.wifi],
-          key,
-          irUp: irUp,
-          wifiUp: wifiUp,
-        );
-
-      case ControlMode.auto:
-        // If Wi‑Fi is connected (wifiUp), TV is ON → use powerOff via Wi‑Fi first
-        // If Wi‑Fi is NOT connected, TV is OFF → use powerOn via IR first
-        if (wifiUp) {
-          // TV is on: prefer powerOff via Wi‑Fi, fallback to powerOff via IR, then power toggle via IR
-          if (key == const RemoteKey.power() ||
-              key == const RemoteKey.powerOff()) {
-            return _filterChannels(
-              [ChannelKind.wifi, ChannelKind.ir],
-              key,
-              irUp: irUp,
-              wifiUp: wifiUp,
-            );
-          }
-          // powerOn internal key: prefer IR (0xC4), fallback WoL (handled elsewhere)
-          return _filterChannels(
-            [ChannelKind.ir],
-            key,
-            irUp: irUp,
-            wifiUp: wifiUp,
-          );
-        } else {
-          // TV is off: prefer powerOn via IR (0xC4), fallback WoL
-          if (key == const RemoteKey.power() ||
-              key == const RemoteKey.powerOn()) {
-            return _filterChannels(
-              [ChannelKind.ir],
-              key,
-              irUp: irUp,
-              wifiUp: wifiUp,
-            );
-          }
-          // powerOff internal key: no Wi‑Fi, try IR (0xC5)
-          return _filterChannels(
-            [ChannelKind.ir],
-            key,
-            irUp: irUp,
-            wifiUp: wifiUp,
-          );
-        }
-    }
-  }
-
-  /// Filters a list of channels by availability and key support.
-  List<ChannelKind> _filterChannels(
-    List<ChannelKind> channels,
-    RemoteKey key, {
-    required bool irUp,
-    required bool wifiUp,
-  }) {
-    return channels.where((channel) {
-      final isUp = channel == ChannelKind.ir ? irUp : wifiUp;
-      if (!isUp) return false;
-
-      // Check if the channel supports this key
-      final supportsKey = switch (channel) {
-        ChannelKind.ir => key.hasIrSupport,
-        ChannelKind.wifi => key.hasWifiSupport,
+      return switch (context.mode) {
+        ControlMode.irOnly => DisabledReason.requiresIr,
+        ControlMode.wifiOnly =>
+          powerIntent(key, context) == PowerIntent.on
+              ? DisabledReason.requiresMac
+              : DisabledReason.requiresWifi,
+        ControlMode.auto =>
+          powerIntent(key, context) == PowerIntent.on
+              ? DisabledReason.requiresIrOrMac
+              : DisabledReason.requiresWifiOrIr,
       };
-      return supportsKey;
-    }).toList();
+    }
+
+    if (!key.hasIrSupport) return DisabledReason.requiresWifi;
+    return switch (context.mode) {
+      ControlMode.irOnly => DisabledReason.requiresIr,
+      ControlMode.wifiOnly => DisabledReason.requiresWifi,
+      ControlMode.auto => DisabledReason.requiresWifiOrIr,
+    };
   }
+
+  /// Power rules of §10:
+  /// - IR only: the pressed key over IR (`power` = 0x08 toggle).
+  /// - TV on (Wi‑Fi up): `powerOff` over Wi‑Fi, then IR `powerOff`
+  ///   (or the 0x08 toggle when 0xC5 was marked as broken).
+  /// - TV off (Wi‑Fi down): IR `powerOn` (or 0x08), then Wake‑on‑LAN.
+  List<RouteStep> _routeForPower(RemoteKey key, RoutingContext context) {
+    final ir = context.irUp && context.mode != ControlMode.wifiOnly;
+    final wifi = context.wifiUp && context.mode != ControlMode.irOnly;
+
+    switch (powerIntent(key, context)!) {
+      case PowerIntent.toggle:
+        return [if (ir) ChannelStep(ChannelKind.ir, key)];
+      case PowerIntent.off:
+        if (context.mode == ControlMode.irOnly) {
+          return [if (ir) ChannelStep(ChannelKind.ir, key)];
+        }
+        return [
+          if (wifi) const ChannelStep(ChannelKind.wifi, RemoteKey.powerOff()),
+          if (ir)
+            ChannelStep(
+              ChannelKind.ir,
+              context.irPowerOffWorks
+                  ? const RemoteKey.powerOff()
+                  : const RemoteKey.power(),
+            ),
+        ];
+      case PowerIntent.on:
+        return [
+          if (ir)
+            ChannelStep(
+              ChannelKind.ir,
+              context.irPowerOnWorks
+                  ? const RemoteKey.powerOn()
+                  : const RemoteKey.power(),
+            ),
+          if (context.canWake && context.mode != ControlMode.irOnly)
+            const WakeOnLanStep(),
+        ];
+    }
+  }
+
+  bool _canUse(ChannelKind channel, RemoteKey key, RoutingContext context) {
+    return switch (channel) {
+      ChannelKind.ir => context.irUp && key.hasIrSupport,
+      ChannelKind.wifi => context.wifiUp && key.hasWifiSupport,
+    };
+  }
+
+  ChannelKind _other(ChannelKind channel) =>
+      channel == ChannelKind.ir ? ChannelKind.wifi : ChannelKind.ir;
 }
 
 /// Extension on RemoteKey for command routing policy helpers.

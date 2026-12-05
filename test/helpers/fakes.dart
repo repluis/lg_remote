@@ -8,6 +8,7 @@ import 'package:lg_remote/core/result/result.dart';
 import 'package:lg_remote/features/remote_control/domain/entities/channel_status.dart';
 import 'package:lg_remote/features/remote_control/domain/entities/remote_key.dart';
 import 'package:lg_remote/features/remote_control/domain/repositories/remote_channel.dart';
+import 'package:lg_remote/features/remote_control/domain/repositories/wake_on_lan_repository.dart';
 import 'package:lg_remote/features/settings/domain/settings_repository.dart';
 import 'package:lg_remote/features/remote_control/domain/entities/control_mode.dart';
 
@@ -31,6 +32,8 @@ class FakeRemoteChannel implements RemoteChannel {
            supportedKeys ??
            {
              const RemoteKey.power(),
+             const RemoteKey.powerOn(),
+             const RemoteKey.powerOff(),
              const RemoteKey.volumeUp(),
              const RemoteKey.volumeDown(),
              const RemoteKey.up(),
@@ -55,8 +58,12 @@ class FakeRemoteChannel implements RemoteChannel {
   @override
   bool supports(RemoteKey key) => supportedKeys.contains(key);
 
+  /// Keys passed to [send], in order.
+  final List<RemoteKey> sent = [];
+
   @override
   Future<Result<Unit>> send(RemoteKey key) async {
+    sent.add(key);
     if (delay != null) {
       await Future.delayed(delay!);
     }
@@ -67,6 +74,20 @@ class FakeRemoteChannel implements RemoteChannel {
       return Left(Failure.unsupportedKey(key.label, kind));
     }
     return const Right(unit);
+  }
+}
+
+/// Fake Wake‑on‑LAN that counts calls.
+class FakeWakeOnLan implements WakeOnLanRepository {
+  FakeWakeOnLan({this.failure});
+
+  final Failure? failure;
+  int calls = 0;
+
+  @override
+  Future<Result<Unit>> wake() async {
+    calls++;
+    return failure == null ? const Right(unit) : Left(failure!);
   }
 }
 

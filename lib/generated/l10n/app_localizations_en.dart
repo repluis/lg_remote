@@ -322,4 +322,91 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get irDiagCancel => 'Cancel';
+
+  @override
+  String get reasonRequiresWifi => 'Requires Wi‑Fi';
+
+  @override
+  String get reasonRequiresIr => 'Requires infrared';
+
+  @override
+  String get reasonRequiresWifiOrIr => 'Requires Wi‑Fi or infrared';
+
+  @override
+  String get reasonRequiresIrOrMac =>
+      'Requires infrared or the TV MAC (Wake‑on‑LAN)';
+
+  @override
+  String get reasonRequiresMac => 'Requires the TV MAC (Wake‑on‑LAN)';
+
+  @override
+  String get statusAvailable => 'Active';
+
+  @override
+  String get statusConnecting => 'Connecting…';
+
+  @override
+  String get statusUnavailable => 'Unavailable';
+
+  @override
+  String get wifiRetry => 'Retry connection';
+
+  @override
+  String fallbackUsed(String channel) {
+    return 'Sent via $channel (fallback)';
+  }
+
+  @override
+  String get wolSent => 'Wake‑on‑LAN sent. Waiting for the TV…';
+
+  @override
+  String get powerOnSent => 'Turning the TV on…';
+
+  @override
+  String get failureTvNotReachable => 'Could not reach the TV';
+
+  @override
+  String get failureTimeout => 'The TV did not answer in time';
+
+  @override
+  String get failureNotPaired => 'The TV is not paired';
+
+  @override
+  String get failureIrNotSupported => 'This phone has no infrared';
+
+  @override
+  String get failureUnsupportedKey =>
+      'This key is not available on that channel';
+
+  @override
+  String get failureUnexpected => 'Unexpected error';
+
+  @override
+  String get settingsTvSection => 'TV';
+
+  @override
+  String get settingsNoTv => 'No TV selected';
+
+  @override
+  String get settingsTvIp => 'IP';
+
+  @override
+  String get settingsTvMac => 'MAC (Wake‑on‑LAN)';
+
+  @override
+  String get settingsTvMacUnknown =>
+      'No MAC: detected when Wi‑Fi connects, or type it';
+
+  @override
+  String get settingsTvMacHint => 'AA:BB:CC:DD:EE:FF';
+
+  @override
+  String get settingsTvMacInvalid => 'Invalid MAC';
+
+  @override
+  String get settingsTvMacHelp =>
+      'To turn on over the network, enable on the TV: Settings → General → Devices → Turn on via Wi‑Fi (or Mobile TV On).';
+
+  @override
+  String get settingsTvMacClear => 'Clear';
 }

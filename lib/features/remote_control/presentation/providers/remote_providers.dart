@@ -6,7 +6,14 @@ export 'wifi_channel_provider.dart' show selectedTvProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/platform/channels.dart';
+import '../../../../core/utils/mac_address.dart';
+import '../../../devices/presentation/providers/devices_providers.dart'
+    show tvDeviceRepositoryProvider;
 import '../../data/datasources/ir_platform_datasource.dart';
+import '../../data/datasources/wol_datasource.dart';
+import '../../data/repositories/wake_on_lan_repository_impl.dart';
+import '../../domain/entities/routing_context.dart';
+import '../../domain/repositories/wake_on_lan_repository.dart';
 import '../../data/encoders/lg_ir_code_table.dart';
 import '../../data/encoders/nec_encoder.dart';
 import '../../data/repositories/ir_remote_channel.dart';
@@ -71,13 +78,79 @@ final remoteChannelsProvider = Provider<List<RemoteChannel>>((ref) {
   return channels;
 });
 
+/// Wake‑on‑LAN UDP sender.
+final wolDataSourceProvider = Provider<WolDataSource>(
+  (ref) => const WolDataSource(),
+);
+
+/// Wake‑on‑LAN for the selected TV, or null when its MAC is unknown.
+final wakeOnLanProvider = Provider<WakeOnLanRepository?>((ref) {
+  final tv = ref.watch(selectedTvProvider).value;
+  final mac = MacAddress.normalize(tv?.mac);
+  if (tv == null || mac == null) return null;
+  return WakeOnLanRepositoryImpl(
+    ref.watch(wolDataSourceProvider),
+    mac: mac,
+    tvIp: tv.ip,
+  );
+});
+
+/// Everything the routing policy needs, derived from live state.
+final routingContextProvider = Provider<RoutingContext>((ref) {
+  final irResults = ref.watch(irTestResultsProvider);
+  return RoutingContext(
+    mode: ref.watch(controlModeProvider),
+    irUp: ref.watch(irUpProvider),
+    wifiUp: ref.watch(wifiUpProvider),
+    canWake: ref.watch(wakeOnLanProvider) != null,
+    irPowerOnWorks: irResults[irKeyId(const RemoteKey.powerOn())] != false,
+    irPowerOffWorks: irResults[irKeyId(const RemoteKey.powerOff())] != false,
+  );
+});
+
 /// Provider for the SendRemoteKey use case.
 final sendRemoteKeyProvider = Provider<SendRemoteKey>((ref) {
   return SendRemoteKey(
     channels: ref.watch(remoteChannelsProvider),
     policy: ref.watch(commandRoutingPolicyProvider),
+    wakeOnLan: ref.watch(wakeOnLanProvider),
   );
 });
+
+/// Saves the MAC reported by the TV the first time Wi‑Fi connects, so
+/// Wake‑on‑LAN works later without typing it (PLAN.md §9.6).
+final tvMacAutoFillProvider = Provider<void>((ref) {
+  ref.listen(wifiStatusProvider, (_, next) async {
+    if (next.value is! ChannelStatusAvailable) return;
+    final tv = ref.read(selectedTvProvider).value;
+    if (tv == null || MacAddress.normalize(tv.mac) != null) return;
+    final channel = ref.read(wifiChannelProvider);
+    if (channel is! WebOsRemoteChannel) return;
+    final mac = await channel.fetchMacAddress();
+    if (mac == null) return;
+    await ref.read(tvDeviceRepositoryProvider).updateTv(tv.copyWith(mac: mac));
+  });
+});
+
+/// Retries the Wi‑Fi connection for a while after turning the TV on.
+Future<void> reconnectWifiAfterPowerOn(WidgetRef ref) async {
+  final channel = ref.read(wifiChannelProvider);
+  if (channel is WebOsRemoteChannel) await channel.reconnect();
+}
+
+/// Whether the "sent through the fallback channel" notice was already shown
+/// in this session (PLAN.md §10: only the first time).
+class FallbackNoticeNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  /// Marks the notice as shown.
+  void markShown() => state = true;
+}
+
+/// Provider for [FallbackNoticeNotifier].
+final fallbackNoticeShownProvider =
+    NotifierProvider<FallbackNoticeNotifier, bool>(FallbackNoticeNotifier.new);
 
 /// Notifier for the current control mode.
 class ControlModeNotifier extends Notifier<ControlMode> {

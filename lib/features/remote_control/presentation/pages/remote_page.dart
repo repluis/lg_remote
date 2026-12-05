@@ -1,18 +1,24 @@
 // lib/features/remote_control/presentation/pages/remote_page.dart
 // Main remote control page with Control, Touchpad, and Apps tabs.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fpdart/fpdart.dart' show Left, Right;
 import 'package:go_router/go_router.dart';
 
 import 'package:lg_remote/core/error/failures.dart';
-import 'package:lg_remote/features/remote_control/domain/entities/channel_kind.dart';
-import 'package:lg_remote/features/remote_control/domain/entities/control_mode.dart';
+import 'package:lg_remote/features/remote_control/data/repositories/webos_remote_channel.dart';
+import 'package:lg_remote/features/remote_control/domain/entities/channel_status.dart';
 import 'package:lg_remote/features/remote_control/domain/entities/remote_key.dart';
+import 'package:lg_remote/features/remote_control/domain/entities/route_step.dart';
+import 'package:lg_remote/features/remote_control/domain/entities/routing_context.dart';
 import 'package:lg_remote/features/remote_control/domain/entities/volume_state.dart';
-import 'package:lg_remote/features/remote_control/domain/services/command_routing_policy.dart';
 import 'package:lg_remote/features/remote_control/domain/usecases/send_remote_key.dart';
 import 'package:lg_remote/features/remote_control/presentation/providers/remote_providers.dart';
+import 'package:lg_remote/features/remote_control/presentation/providers/wifi_channel_provider.dart';
 import 'package:lg_remote/generated/l10n/app_localizations.dart';
 
 /// Main remote control page with three tabs.
@@ -63,62 +69,32 @@ class RemotePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final controlMode = ref.watch(controlModeProvider);
-    final irUp = ref.watch(irUpProvider);
     final wifiUp = ref.watch(wifiUpProvider);
     final volumeAsync = ref.watch(volumeStateProvider);
     final selectedTv = ref.watch(selectedTvProvider).value;
+    // Stores the MAC reported by the TV for Wake‑on‑LAN.
+    ref.watch(tvMacAutoFillProvider);
 
     return DefaultTabController(
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(selectedTv?.name ?? l10n.remotePageTitle),
+          title: InkWell(
+            onTap: () => context.go('/devices'),
+            child: Text(selectedTv?.name ?? l10n.remotePageTitle),
+          ),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: () => context.go('/devices'),
             tooltip: l10n.devicesPageTitle,
           ),
           actions: [
+            const _StatusChips(),
             IconButton(
               icon: const Icon(Icons.settings),
               tooltip: l10n.settingsTitle,
               onPressed: () => context.push('/settings'),
             ),
-            // Control mode selector
-            PopupMenuButton<ControlMode>(
-              initialValue: controlMode,
-              onSelected: (mode) =>
-                  ref.read(controlModeProvider.notifier).setMode(mode),
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: ControlMode.auto,
-                  child: Text(l10n.controlModeAuto),
-                ),
-                PopupMenuItem(
-                  value: ControlMode.irOnly,
-                  child: Text(l10n.controlModeIrOnly),
-                ),
-                PopupMenuItem(
-                  value: ControlMode.wifiOnly,
-                  child: Text(l10n.controlModeWifiOnly),
-                ),
-              ],
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Center(
-                  child: Text(switch (controlMode) {
-                    ControlMode.auto => l10n.controlModeAuto,
-                    ControlMode.irOnly => l10n.controlModeIrOnly,
-                    ControlMode.wifiOnly => l10n.controlModeWifiOnly,
-                  }, style: theme.textTheme.labelLarge),
-                ),
-              ),
-            ),
-            // Status chips
-            _StatusChips(irUp: irUp, wifiUp: wifiUp),
-            const SizedBox(width: 8),
           ],
           bottom: TabBar(
             tabs: [
@@ -144,34 +120,40 @@ class RemotePage extends ConsumerWidget {
   }
 }
 
-/// Status chips for IR and Wi‑Fi.
-class _StatusChips extends ConsumerWidget {
-  const _StatusChips({required this.irUp, required this.wifiUp});
+/// Live state of a channel chip.
+enum _ChipState { active, connecting, inactive }
 
-  final bool irUp;
-  final bool wifiUp;
+_ChipState _chipState(AsyncValue<ChannelStatus> status) =>
+    switch (status.value) {
+      ChannelStatusAvailable() => _ChipState.active,
+      ChannelStatusConnecting() => _ChipState.connecting,
+      _ when status.isLoading => _ChipState.connecting,
+      _ => _ChipState.inactive,
+    };
+
+/// Live status chips for IR and Wi‑Fi (PLAN.md §11.5).
+class _StatusChips extends ConsumerWidget {
+  const _StatusChips();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final ir = _chipState(ref.watch(irStatusProvider));
+    final wifi = _chipState(ref.watch(wifiStatusProvider));
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // IR chip
         _ChannelChip(
           label: l10n.irStatus,
-          isActive: irUp,
-          color: Colors.amber,
-          onTap: () => _showChannelInfo(context, l10n, true),
+          state: ir,
+          onTap: () => _showChannelInfo(context, ref, isIr: true, state: ir),
         ),
-        const SizedBox(width: 8),
-        // Wi‑Fi chip
+        const SizedBox(width: 6),
         _ChannelChip(
           label: l10n.wifiStatus,
-          isActive: wifiUp,
-          color: Colors.blue,
-          onTap: () => _showChannelInfo(context, l10n, false),
+          state: wifi,
+          onTap: () => _showChannelInfo(context, ref, isIr: false, state: wifi),
         ),
       ],
     );
@@ -179,17 +161,38 @@ class _StatusChips extends ConsumerWidget {
 
   void _showChannelInfo(
     BuildContext context,
-    AppLocalizations l10n,
-    bool isIr,
-  ) {
+    WidgetRef ref, {
+    required bool isIr,
+    required _ChipState state,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final statusText = switch (state) {
+      _ChipState.active => l10n.statusAvailable,
+      _ChipState.connecting => l10n.statusConnecting,
+      _ChipState.inactive => l10n.statusUnavailable,
+    };
+    final canRetry =
+        !isIr &&
+        state == _ChipState.inactive &&
+        ref.read(wifiChannelProvider) is WebOsRemoteChannel;
+
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(isIr ? l10n.irStatus : l10n.wifiStatus),
+      builder: (dialogContext) => AlertDialog(
+        title: Text('${isIr ? l10n.irStatus : l10n.wifiStatus} · $statusText'),
         content: Text(isIr ? l10n.irInfo : l10n.wifiInfo),
         actions: [
+          if (canRetry)
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                final channel = ref.read(wifiChannelProvider);
+                if (channel is WebOsRemoteChannel) channel.connect();
+              },
+              child: Text(l10n.wifiRetry),
+            ),
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(l10n.ok),
           ),
         ],
@@ -198,56 +201,105 @@ class _StatusChips extends ConsumerWidget {
   }
 }
 
-class _ChannelChip extends StatelessWidget {
-  const _ChannelChip({
-    required this.label,
-    required this.isActive,
-    required this.color,
-    this.onTap,
-  });
+/// Chip with a dot: green = active, grey = unavailable, blinking amber =
+/// connecting.
+class _ChannelChip extends StatefulWidget {
+  const _ChannelChip({required this.label, required this.state, this.onTap});
 
   final String label;
-  final bool isActive;
-  final Color color;
+  final _ChipState state;
   final VoidCallback? onTap;
+
+  @override
+  State<_ChannelChip> createState() => _ChannelChipState();
+}
+
+class _ChannelChipState extends State<_ChannelChip>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _blink = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+    lowerBound: 0.3,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _syncBlink();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ChannelChip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncBlink();
+  }
+
+  void _syncBlink() {
+    if (widget.state == _ChipState.connecting) {
+      if (!_blink.isAnimating) _blink.repeat(reverse: true);
+    } else {
+      _blink.stop();
+      _blink.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _blink.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isActive
-              ? color.withValues(alpha: 0.2)
-              : theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isActive ? color : theme.colorScheme.outline,
+    final color = switch (widget.state) {
+      _ChipState.active => Colors.green,
+      _ChipState.connecting => Colors.amber.shade700,
+      _ChipState.inactive => theme.colorScheme.onSurfaceVariant,
+    };
+    final active = widget.state == _ChipState.active;
+
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: InkWell(
+        onTap: widget.onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: active
+                ? color.withValues(alpha: 0.15)
+                : theme.colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: active ? color : theme.colorScheme.outline,
+            ),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: isActive ? color : theme.colorScheme.onSurfaceVariant,
-                shape: BoxShape.circle,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FadeTransition(
+                opacity: _blink,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: isActive ? color : theme.colorScheme.onSurfaceVariant,
-                fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
+              const SizedBox(width: 6),
+              Text(
+                widget.label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: active ? color : theme.colorScheme.onSurfaceVariant,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.normal,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -268,11 +320,8 @@ class _ControlTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controlMode = ref.watch(controlModeProvider);
-    final irUp = ref.watch(irUpProvider);
-    final wifiUp = ref.watch(wifiUpProvider);
+    final routing = ref.watch(routingContextProvider);
     final policy = ref.watch(commandRoutingPolicyProvider);
-    final sendRemoteKey = ref.watch(sendRemoteKeyProvider);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -305,11 +354,7 @@ class _ControlTab extends ConsumerWidget {
                   final key = keys[index];
                   return _RemoteButton(
                     remoteKey: key,
-                    controlMode: controlMode,
-                    irUp: irUp,
-                    wifiUp: wifiUp,
-                    policy: policy,
-                    sendRemoteKey: sendRemoteKey,
+                    disabledReason: policy.disabledReason(key, routing),
                   );
                 },
               );
@@ -506,128 +551,125 @@ class _AppsTab extends StatelessWidget {
 }
 
 /// Individual remote button widget.
+///
+/// Disabled buttons are dimmed (0.38) and explain why on tap (PLAN.md §10).
 class _RemoteButton extends ConsumerWidget {
-  const _RemoteButton({
-    required this.remoteKey,
-    required this.controlMode,
-    required this.irUp,
-    required this.wifiUp,
-    required this.policy,
-    required this.sendRemoteKey,
-  });
+  const _RemoteButton({required this.remoteKey, required this.disabledReason});
 
   final RemoteKey remoteKey;
-  final ControlMode controlMode;
-  final bool irUp;
-  final bool wifiUp;
-  final CommandRoutingPolicy policy;
-  final SendRemoteKey sendRemoteKey;
+  final DisabledReason? disabledReason;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final enabled = disabledReason == null;
+    final isPower = remoteKey == const RemoteKey.power();
 
-    // Determine if the button should be enabled
-    final channels = policy.orderFor(
-      remoteKey,
-      controlMode,
-      irUp: irUp,
-      wifiUp: wifiUp,
-    );
-    final enabled = channels.isNotEmpty;
-    final channelLabel = enabled
-        ? channels
-              .map(
-                (c) => c == ChannelKind.ir ? l10n.channelIr : l10n.channelWifi,
-              )
-              .join(' → ')
-        : l10n.noChannelAvailable;
-
-    return Semantics(
-      label: remoteKey.label,
-      button: true,
-      enabled: enabled,
-      child: FilledButton(
-        onPressed: enabled
-            ? () async {
-                final result = await sendRemoteKey(
-                  SendRemoteKeyParams(
-                    key: remoteKey,
-                    mode: controlMode,
-                    irUp: irUp,
-                    wifiUp: wifiUp,
-                  ),
-                );
-
-                if (context.mounted) {
-                  result.fold(
-                    (failure) => ScaffoldMessenger.of(
-                      context,
-                    ).showSnackBar(SnackBar(content: Text(failure.toString()))),
-                    (success) => ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          l10n.sentVia(
-                            success.channelUsed == ChannelKind.ir
-                                ? l10n.channelIr
-                                : l10n.channelWifi,
-                          ),
-                        ),
-                        duration: const Duration(milliseconds: 800),
-                      ),
-                    ),
-                  );
-                }
-              }
-            : null,
-        style: FilledButton.styleFrom(
-          padding: EdgeInsets.zero,
-          backgroundColor: remoteKey == const RemoteKey.power()
-              ? theme.colorScheme.errorContainer
-              : null,
-          foregroundColor: remoteKey == const RemoteKey.power()
-              ? theme.colorScheme.onErrorContainer
-              : null,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (remoteKey.icon != null)
-              Icon(remoteKey.icon, size: 28)
-            else
-              Text(
-                remoteKey.label,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            const SizedBox(height: 4),
+    final button = FilledButton(
+      onPressed: enabled ? () => _press(context, ref) : null,
+      style: FilledButton.styleFrom(
+        padding: EdgeInsets.zero,
+        backgroundColor: isPower ? theme.colorScheme.errorContainer : null,
+        foregroundColor: isPower ? theme.colorScheme.onErrorContainer : null,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (remoteKey.icon != null)
+            Icon(remoteKey.icon, size: 28)
+          else
             Text(
               remoteKey.label,
-              style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
-            if (!enabled) ...[
-              const SizedBox(height: 2),
-              Text(
-                channelLabel,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 8,
-                  color: theme.colorScheme.outline,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ],
-        ),
+          const SizedBox(height: 4),
+          Text(
+            remoteKey.label,
+            style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+
+    if (enabled) {
+      return Semantics(label: remoteKey.label, button: true, child: button);
+    }
+
+    final reason = _reasonText(l10n, disabledReason!);
+    return Semantics(
+      label: '${remoteKey.label}. $reason',
+      button: true,
+      enabled: false,
+      child: Tooltip(
+        message: reason,
+        triggerMode: TooltipTriggerMode.tap,
+        child: Opacity(opacity: 0.38, child: button),
       ),
     );
   }
+
+  Future<void> _press(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    HapticFeedback.lightImpact();
+
+    final result = await ref
+        .read(sendRemoteKeyProvider)
+        .call(
+          SendRemoteKeyParams(
+            key: remoteKey,
+            context: ref.read(routingContextProvider),
+          ),
+        );
+
+    void show(String text) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(text), duration: const Duration(seconds: 2)),
+      );
+
+    switch (result) {
+      case Left(value: final failure):
+        show(_failureText(l10n, failure));
+      case Right(value: final sent):
+        if (sent.powerIntent == PowerIntent.on ||
+            sent.powerIntent == PowerIntent.toggle) {
+          show(sent.step is WakeOnLanStep ? l10n.wolSent : l10n.powerOnSent);
+          // The TV needs some seconds to boot before Wi‑Fi answers.
+          unawaited(reconnectWifiAfterPowerOn(ref));
+        } else if (sent.usedFallback &&
+            !ref.read(fallbackNoticeShownProvider)) {
+          ref.read(fallbackNoticeShownProvider.notifier).markShown();
+          final channel = sent.channelUsed == ChannelKind.ir
+              ? l10n.channelIr
+              : l10n.channelWifi;
+          show(l10n.fallbackUsed(channel));
+        }
+    }
+  }
 }
+
+String _reasonText(AppLocalizations l10n, DisabledReason reason) =>
+    switch (reason) {
+      DisabledReason.requiresWifi => l10n.reasonRequiresWifi,
+      DisabledReason.requiresIr => l10n.reasonRequiresIr,
+      DisabledReason.requiresWifiOrIr => l10n.reasonRequiresWifiOrIr,
+      DisabledReason.requiresIrOrMac => l10n.reasonRequiresIrOrMac,
+      DisabledReason.requiresMac => l10n.reasonRequiresMac,
+    };
+
+String _failureText(AppLocalizations l10n, Failure failure) =>
+    switch (failure) {
+      NoChannelAvailable() => l10n.noChannelAvailable,
+      IrNotSupported() => l10n.failureIrNotSupported,
+      TvNotReachable() => l10n.failureTvNotReachable,
+      Timeout() => l10n.failureTimeout,
+      NotPaired() || TvRejectedPairing() => l10n.failureNotPaired,
+      UnsupportedKey() => l10n.failureUnsupportedKey,
+      Unexpected() => l10n.failureUnexpected,
+    };

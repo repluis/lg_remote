@@ -98,5 +98,37 @@
   "irDiagOverrideSaved": "Código guardado",
   "irDiagReset": "Restaurar",
   "irDiagSave": "Guardar",
-  "irDiagCancel": "Cancelar"
+  "irDiagCancel": "Cancelar",
+  "reasonRequiresWifi": "Requiere Wi‑Fi",
+  "reasonRequiresIr": "Requiere infrarrojo",
+  "reasonRequiresWifiOrIr": "Requiere Wi‑Fi o infrarrojo",
+  "reasonRequiresIrOrMac": "Requiere infrarrojo o la MAC del TV (Wake‑on‑LAN)",
+  "reasonRequiresMac": "Requiere la MAC del TV (Wake‑on‑LAN)",
+  "statusAvailable": "Activo",
+  "statusConnecting": "Conectando…",
+  "statusUnavailable": "No disponible",
+  "wifiRetry": "Reintentar conexión",
+  "fallbackUsed": "Se envió por {channel} (respaldo)",
+  "@fallbackUsed": {
+    "placeholders": {
+      "channel": {"type": "String"}
+    }
+  },
+  "wolSent": "Wake‑on‑LAN enviado. Esperando al TV…",
+  "powerOnSent": "Encendiendo el TV…",
+  "failureTvNotReachable": "No se pudo conectar con el TV",
+  "failureTimeout": "El TV no respondió a tiempo",
+  "failureNotPaired": "El TV no está emparejado",
+  "failureIrNotSupported": "Este celular no tiene infrarrojo",
+  "failureUnsupportedKey": "Esta tecla no está disponible por ese canal",
+  "failureUnexpected": "Error inesperado",
+  "settingsTvSection": "Televisor",
+  "settingsNoTv": "No hay un TV seleccionado",
+  "settingsTvIp": "IP",
+  "settingsTvMac": "MAC (Wake‑on‑LAN)",
+  "settingsTvMacUnknown": "Sin MAC: se detecta al conectar por Wi‑Fi o escríbela",
+  "settingsTvMacHint": "AA:BB:CC:DD:EE:FF",
+  "settingsTvMacInvalid": "MAC inválida",
+  "settingsTvMacHelp": "Para encender por red, activa en el TV: Ajustes → General → Dispositivos → Encender con Wi‑Fi (o Mobile TV On).",
+  "settingsTvMacClear": "Borrar"
 }

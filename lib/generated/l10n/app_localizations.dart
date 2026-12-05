@@ -691,6 +691,168 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Cancelar'**
   String get irDiagCancel;
+
+  /// No description provided for @reasonRequiresWifi.
+  ///
+  /// In es, this message translates to:
+  /// **'Requiere Wi‑Fi'**
+  String get reasonRequiresWifi;
+
+  /// No description provided for @reasonRequiresIr.
+  ///
+  /// In es, this message translates to:
+  /// **'Requiere infrarrojo'**
+  String get reasonRequiresIr;
+
+  /// No description provided for @reasonRequiresWifiOrIr.
+  ///
+  /// In es, this message translates to:
+  /// **'Requiere Wi‑Fi o infrarrojo'**
+  String get reasonRequiresWifiOrIr;
+
+  /// No description provided for @reasonRequiresIrOrMac.
+  ///
+  /// In es, this message translates to:
+  /// **'Requiere infrarrojo o la MAC del TV (Wake‑on‑LAN)'**
+  String get reasonRequiresIrOrMac;
+
+  /// No description provided for @reasonRequiresMac.
+  ///
+  /// In es, this message translates to:
+  /// **'Requiere la MAC del TV (Wake‑on‑LAN)'**
+  String get reasonRequiresMac;
+
+  /// No description provided for @statusAvailable.
+  ///
+  /// In es, this message translates to:
+  /// **'Activo'**
+  String get statusAvailable;
+
+  /// No description provided for @statusConnecting.
+  ///
+  /// In es, this message translates to:
+  /// **'Conectando…'**
+  String get statusConnecting;
+
+  /// No description provided for @statusUnavailable.
+  ///
+  /// In es, this message translates to:
+  /// **'No disponible'**
+  String get statusUnavailable;
+
+  /// No description provided for @wifiRetry.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar conexión'**
+  String get wifiRetry;
+
+  /// No description provided for @fallbackUsed.
+  ///
+  /// In es, this message translates to:
+  /// **'Se envió por {channel} (respaldo)'**
+  String fallbackUsed(String channel);
+
+  /// No description provided for @wolSent.
+  ///
+  /// In es, this message translates to:
+  /// **'Wake‑on‑LAN enviado. Esperando al TV…'**
+  String get wolSent;
+
+  /// No description provided for @powerOnSent.
+  ///
+  /// In es, this message translates to:
+  /// **'Encendiendo el TV…'**
+  String get powerOnSent;
+
+  /// No description provided for @failureTvNotReachable.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo conectar con el TV'**
+  String get failureTvNotReachable;
+
+  /// No description provided for @failureTimeout.
+  ///
+  /// In es, this message translates to:
+  /// **'El TV no respondió a tiempo'**
+  String get failureTimeout;
+
+  /// No description provided for @failureNotPaired.
+  ///
+  /// In es, this message translates to:
+  /// **'El TV no está emparejado'**
+  String get failureNotPaired;
+
+  /// No description provided for @failureIrNotSupported.
+  ///
+  /// In es, this message translates to:
+  /// **'Este celular no tiene infrarrojo'**
+  String get failureIrNotSupported;
+
+  /// No description provided for @failureUnsupportedKey.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta tecla no está disponible por ese canal'**
+  String get failureUnsupportedKey;
+
+  /// No description provided for @failureUnexpected.
+  ///
+  /// In es, this message translates to:
+  /// **'Error inesperado'**
+  String get failureUnexpected;
+
+  /// No description provided for @settingsTvSection.
+  ///
+  /// In es, this message translates to:
+  /// **'Televisor'**
+  String get settingsTvSection;
+
+  /// No description provided for @settingsNoTv.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay un TV seleccionado'**
+  String get settingsNoTv;
+
+  /// No description provided for @settingsTvIp.
+  ///
+  /// In es, this message translates to:
+  /// **'IP'**
+  String get settingsTvIp;
+
+  /// No description provided for @settingsTvMac.
+  ///
+  /// In es, this message translates to:
+  /// **'MAC (Wake‑on‑LAN)'**
+  String get settingsTvMac;
+
+  /// No description provided for @settingsTvMacUnknown.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin MAC: se detecta al conectar por Wi‑Fi o escríbela'**
+  String get settingsTvMacUnknown;
+
+  /// No description provided for @settingsTvMacHint.
+  ///
+  /// In es, this message translates to:
+  /// **'AA:BB:CC:DD:EE:FF'**
+  String get settingsTvMacHint;
+
+  /// No description provided for @settingsTvMacInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'MAC inválida'**
+  String get settingsTvMacInvalid;
+
+  /// No description provided for @settingsTvMacHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Para encender por red, activa en el TV: Ajustes → General → Dispositivos → Encender con Wi‑Fi (o Mobile TV On).'**
+  String get settingsTvMacHelp;
+
+  /// No description provided for @settingsTvMacClear.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrar'**
+  String get settingsTvMacClear;
 }
 
 class _AppLocalizationsDelegate

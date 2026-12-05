@@ -322,4 +322,91 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get irDiagCancel => 'Cancelar';
+
+  @override
+  String get reasonRequiresWifi => 'Requiere Wi‑Fi';
+
+  @override
+  String get reasonRequiresIr => 'Requiere infrarrojo';
+
+  @override
+  String get reasonRequiresWifiOrIr => 'Requiere Wi‑Fi o infrarrojo';
+
+  @override
+  String get reasonRequiresIrOrMac =>
+      'Requiere infrarrojo o la MAC del TV (Wake‑on‑LAN)';
+
+  @override
+  String get reasonRequiresMac => 'Requiere la MAC del TV (Wake‑on‑LAN)';
+
+  @override
+  String get statusAvailable => 'Activo';
+
+  @override
+  String get statusConnecting => 'Conectando…';
+
+  @override
+  String get statusUnavailable => 'No disponible';
+
+  @override
+  String get wifiRetry => 'Reintentar conexión';
+
+  @override
+  String fallbackUsed(String channel) {
+    return 'Se envió por $channel (respaldo)';
+  }
+
+  @override
+  String get wolSent => 'Wake‑on‑LAN enviado. Esperando al TV…';
+
+  @override
+  String get powerOnSent => 'Encendiendo el TV…';
+
+  @override
+  String get failureTvNotReachable => 'No se pudo conectar con el TV';
+
+  @override
+  String get failureTimeout => 'El TV no respondió a tiempo';
+
+  @override
+  String get failureNotPaired => 'El TV no está emparejado';
+
+  @override
+  String get failureIrNotSupported => 'Este celular no tiene infrarrojo';
+
+  @override
+  String get failureUnsupportedKey =>
+      'Esta tecla no está disponible por ese canal';
+
+  @override
+  String get failureUnexpected => 'Error inesperado';
+
+  @override
+  String get settingsTvSection => 'Televisor';
+
+  @override
+  String get settingsNoTv => 'No hay un TV seleccionado';
+
+  @override
+  String get settingsTvIp => 'IP';
+
+  @override
+  String get settingsTvMac => 'MAC (Wake‑on‑LAN)';
+
+  @override
+  String get settingsTvMacUnknown =>
+      'Sin MAC: se detecta al conectar por Wi‑Fi o escríbela';
+
+  @override
+  String get settingsTvMacHint => 'AA:BB:CC:DD:EE:FF';
+
+  @override
+  String get settingsTvMacInvalid => 'MAC inválida';
+
+  @override
+  String get settingsTvMacHelp =>
+      'Para encender por red, activa en el TV: Ajustes → General → Dispositivos → Encender con Wi‑Fi (o Mobile TV On).';
+
+  @override
+  String get settingsTvMacClear => 'Borrar';
 }
