@@ -19,6 +19,7 @@ import '../datasources/pointer_socket_datasource.dart'
 import '../datasources/webos_socket_datasource.dart'
     show WebOsSocketDataSource, WebOsConnectionStatus;
 import '../mappers/ssap_key_mapper.dart';
+import '../models/ssap_message_model.dart' show PairingResultPatterns;
 
 /// WebOS remote channel for Wi‑Fi control.
 class WebOsRemoteChannel implements RemoteChannel {
@@ -101,6 +102,15 @@ class WebOsRemoteChannel implements RemoteChannel {
   VolumeState get currentVolumeState =>
       VolumeState(volume: _currentVolume, muted: _isMute);
 
+  /// Connects, registers with the stored client key and starts subscriptions.
+  ///
+  /// Safe to call more than once; it only initializes the first time.
+  Future<Result<Unit>> connect() async {
+    if (_isInitialized) return const Right(unit);
+    final result = await _initialize();
+    return result.fold((e) => Left(_mapException(e)), (_) => const Right(unit));
+  }
+
   /// Initializes the connection and starts volume subscription.
   Future<Either<Exception, void>> _initialize() async {
     // Connect to main socket
@@ -108,6 +118,24 @@ class WebOsRemoteChannel implements RemoteChannel {
     if (connectResult.isLeft()) {
       return connectResult;
     }
+
+    // Register with the stored client key; without it the TV rejects requests.
+    final key = _clientKey ?? socketDataSource.effectiveClientKey;
+    if (key == null) return const Left(NotPairedException());
+    final registration = await socketDataSource
+        .register(clientKey: key)
+        .firstWhere(
+          (r) => r.maybeWhen(
+            connecting: () => false,
+            waitingUser: () => false,
+            orElse: () => true,
+          ),
+        );
+    final registered = registration.maybeWhen(
+      registered: (_) => true,
+      orElse: () => false,
+    );
+    if (!registered) return const Left(NotPairedException());
 
     // Initialize pointer socket
     final pointerResult = await pointerDataSource.initialize();

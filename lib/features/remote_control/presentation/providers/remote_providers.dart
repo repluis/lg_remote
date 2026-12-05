@@ -1,9 +1,9 @@
 // lib/features/remote_control/presentation/providers/remote_providers.dart
 // Providers for the remote_control feature.
 
+export 'wifi_channel_provider.dart' show selectedTvProvider;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lg_remote/features/devices/domain/tv_device.dart';
-import 'package:lg_remote/features/devices/presentation/providers/devices_providers.dart';
 
 import '../../data/repositories/logging_remote_channel.dart';
 import '../../data/repositories/webos_remote_channel.dart';
@@ -92,11 +92,6 @@ class WifiUpNotifier extends Notifier<bool> {
 final wifiUpProvider = NotifierProvider<WifiUpNotifier, bool>(
   WifiUpNotifier.new,
 );
-
-/// Currently selected TV (subscribed once, not on every rebuild).
-final selectedTvProvider = StreamProvider<TvDevice?>((ref) {
-  return ref.watch(watchSelectedTvProvider).call();
-});
 
 /// Provider for the volume state stream from the Wi‑Fi channel.
 final volumeStateProvider = StreamProvider<VolumeState>((ref) {
