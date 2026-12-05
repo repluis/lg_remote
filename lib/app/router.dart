@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../features/devices/presentation/devices_page.dart';
 import '../features/devices/presentation/pairing_page.dart';
 import '../features/remote_control/presentation/pages/remote_page.dart';
+import '../features/remote_control/presentation/providers/wifi_channel_provider.dart';
 
 /// Root router provider for the app.
 final routerProvider = Provider<GoRouter>((ref) {
@@ -50,12 +51,19 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-/// Splash page that decides where to navigate.
+/// Splash page: goes to the remote when a TV is selected, else to devices.
 class _SplashPage extends ConsumerWidget {
   const _SplashPage();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final selected = ref.watch(selectedTvProvider);
+    if (!selected.isLoading) {
+      final target = selected.value != null ? '/remote' : '/devices';
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) context.go(target);
+      });
+    }
     return const Scaffold(body: Center(child: CircularProgressIndicator()));
   }
 }
