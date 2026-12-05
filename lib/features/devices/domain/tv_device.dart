@@ -1,6 +1,8 @@
 // lib/features/devices/domain/tv_device.dart
 // TV device entity.
 
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -108,10 +110,46 @@ class WatchSelectedTv {
 
   final TvDeviceRepository _repository;
 
+  /// Emits the selected TV whenever the selection or its data (name, MAC…)
+  /// changes.
   Stream<TvDevice?> call() {
-    return _repository.watchSelectedTvId().asyncMap((id) async {
-      if (id == null) return null;
-      return _repository.getTv(id);
-    });
+    late final StreamController<TvDevice?> controller;
+    StreamSubscription<String?>? idSub;
+    StreamSubscription<List<TvDevice>>? devicesSub;
+    String? selectedId;
+    List<TvDevice>? devices;
+    var hasId = false;
+    TvDevice? last;
+    var emitted = false;
+
+    void emit() {
+      if (!hasId || devices == null) return;
+      final tv = selectedId == null
+          ? null
+          : devices!.where((d) => d.id == selectedId).firstOrNull;
+      if (emitted && tv == last) return;
+      emitted = true;
+      last = tv;
+      controller.add(tv);
+    }
+
+    controller = StreamController<TvDevice?>(
+      onListen: () {
+        idSub = _repository.watchSelectedTvId().listen((id) {
+          selectedId = id;
+          hasId = true;
+          emit();
+        }, onError: controller.addError);
+        devicesSub = _repository.watchDevices().listen((list) {
+          devices = list;
+          emit();
+        }, onError: controller.addError);
+      },
+      onCancel: () async {
+        await idSub?.cancel();
+        await devicesSub?.cancel();
+      },
+    );
+    return controller.stream;
   }
 }

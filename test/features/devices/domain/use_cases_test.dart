@@ -98,7 +98,8 @@ void main() {
         const device = TvDevice(id: 'test-id', name: 'Test', ip: '192.168.1.1');
         when(() => mockRepo.watchSelectedTvId())
             .thenAnswer((_) => Stream.value('test-id'));
-        when(() => mockRepo.getTv('test-id')).thenAnswer((_) async => device);
+        when(() => mockRepo.watchDevices())
+            .thenAnswer((_) => Stream.value([device]));
 
         final useCase = WatchSelectedTv(mockRepo);
         final stream = useCase();
@@ -110,12 +111,32 @@ void main() {
       test('returns null when no TV selected', () async {
         when(() => mockRepo.watchSelectedTvId())
             .thenAnswer((_) => Stream.value(null));
+        when(() => mockRepo.watchDevices())
+            .thenAnswer((_) => Stream.value(const []));
 
         final useCase = WatchSelectedTv(mockRepo);
         final stream = useCase();
 
         final result = await stream.first;
         expect(result, isNull);
+      });
+
+      test('emits again when the selected TV data changes', () async {
+        const before = TvDevice(id: 'tv', name: 'Sala', ip: '192.168.1.1');
+        final after = before.copyWith(mac: 'A4:5E:60:01:02:03');
+        const other = TvDevice(id: 'x', name: 'Otro', ip: '192.168.1.2');
+        when(() => mockRepo.watchSelectedTvId())
+            .thenAnswer((_) => Stream.value('tv'));
+        when(() => mockRepo.watchDevices()).thenAnswer(
+          (_) => Stream.fromIterable([
+            [before],
+            [before, other], // unrelated change → no new emission
+            [after, other],
+          ]),
+        );
+
+        final emitted = await WatchSelectedTv(mockRepo)().take(2).toList();
+        expect(emitted, [before, after]);
       });
     });
   });

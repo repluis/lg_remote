@@ -18,23 +18,28 @@ final selectedTvProvider = StreamProvider<TvDevice?>((ref) {
 
 /// Stored client key of the selected TV (null when not paired yet).
 final selectedTvClientKeyProvider = FutureProvider<String?>((ref) async {
-  final tv = await ref.watch(selectedTvProvider.future);
-  if (tv == null) return null;
+  final tvId = await ref.watch(selectedTvProvider.selectAsync((tv) => tv?.id));
+  if (tvId == null) return null;
   final result = await ref
       .watch(secureStorageDataSourceProvider)
-      .getClientKey(tv.id);
+      .getClientKey(tvId);
   return result.fold((_) => null, (key) => key);
 });
 
 /// Wi‑Fi channel for the selected TV. It connects and registers with the
 /// stored client key as soon as it is created.
+///
+/// Only rebuilt when the TV IP or the client key change, so editing other
+/// TV data (name, MAC) keeps the connection.
 final wifiChannelProvider = Provider<RemoteChannel?>((ref) {
-  final tv = ref.watch(selectedTvProvider).value;
-  final clientKey = ref.watch(selectedTvClientKeyProvider).value;
-  if (tv == null || clientKey == null) return null;
+  final ip = ref.watch(selectedTvProvider.select((tv) => tv.value?.ip));
+  final clientKey = ref.watch(
+    selectedTvClientKeyProvider.select((key) => key.value),
+  );
+  if (ip == null || clientKey == null) return null;
 
   final socketDataSource = WebOsSocketDataSource(
-    tvIp: tv.ip,
+    tvIp: ip,
     clientKey: clientKey,
   );
   final channel = WebOsRemoteChannel(
