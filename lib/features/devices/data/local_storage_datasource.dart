@@ -32,11 +32,17 @@ class LocalStorageDataSource {
   /// Stream controller for selected TV ID changes.
   final _selectedTvIdController = StreamController<String?>.broadcast();
 
-  /// Stream of all saved TVs.
-  Stream<List<TvDevice>> get watchDevices => _devicesController.stream;
+  /// Stream of all saved TVs. Emits the current list first, then changes.
+  Stream<List<TvDevice>> get watchDevices async* {
+    yield _loadDevices();
+    yield* _devicesController.stream;
+  }
 
-  /// Stream of the currently selected TV ID.
-  Stream<String?> get watchSelectedTvId => _selectedTvIdController.stream;
+  /// Stream of the selected TV ID. Emits the current value first, then changes.
+  Stream<String?> get watchSelectedTvId async* {
+    yield _prefs.getString(_kSelectedTvIdKey);
+    yield* _selectedTvIdController.stream;
+  }
 
   /// Initializes the data source and emits current state.
   Future<void> initialize() async {
