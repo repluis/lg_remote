@@ -1,0 +1,5 @@
+<!-- android/app/src/main/res/xml/network_security_config.xml -->
+<!-- Permite ws:// (sin TLS) hacia el TV en la red local -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true"/>
+</network-security-config>
