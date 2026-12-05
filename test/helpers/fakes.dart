@@ -8,6 +8,8 @@ import 'package:lg_remote/core/result/result.dart';
 import 'package:lg_remote/features/remote_control/domain/entities/channel_status.dart';
 import 'package:lg_remote/features/remote_control/domain/entities/remote_key.dart';
 import 'package:lg_remote/features/remote_control/domain/repositories/remote_channel.dart';
+import 'package:lg_remote/features/settings/domain/settings_repository.dart';
+import 'package:lg_remote/features/remote_control/domain/entities/control_mode.dart';
 
 /// Fake implementation of [RemoteChannel] for testing.
 /// Allows controlling behavior via constructor parameters.
@@ -108,4 +110,36 @@ class LoggingWifiChannel implements RemoteChannel {
     print('[Wi‑Fi] Sending key: ${key.label}');
     return const Right(unit);
   }
+}
+
+/// In-memory settings repository for widget tests.
+class FakeSettingsRepository implements SettingsRepository {
+  ControlMode mode = ControlMode.auto;
+  final Map<String, int> overrides = {};
+  final Map<String, bool> testResults = {};
+
+  @override
+  ControlMode loadControlMode() => mode;
+
+  @override
+  Future<void> saveControlMode(ControlMode mode) async => this.mode = mode;
+
+  @override
+  Map<String, int> loadIrOverrides() => {...overrides};
+
+  @override
+  Future<void> saveIrOverride(String keyId, int? command) async {
+    if (command == null) {
+      overrides.remove(keyId);
+    } else {
+      overrides[keyId] = command;
+    }
+  }
+
+  @override
+  Map<String, bool> loadIrTestResults() => {...testResults};
+
+  @override
+  Future<void> saveIrTestResult(String keyId, {required bool works}) async =>
+      testResults[keyId] = works;
 }

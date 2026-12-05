@@ -7,6 +7,7 @@ import 'package:lg_remote/features/remote_control/domain/entities/volume_state.d
 import 'package:lg_remote/features/remote_control/presentation/pages/remote_page.dart';
 import 'package:lg_remote/features/remote_control/presentation/providers/remote_providers.dart';
 import 'package:lg_remote/features/remote_control/presentation/providers/wifi_channel_provider.dart';
+import 'package:lg_remote/features/settings/presentation/settings_providers.dart';
 import 'package:lg_remote/generated/l10n/app_localizations.dart';
 
 import '../../../helpers/fakes.dart';
@@ -17,6 +18,10 @@ void main() {
   Widget buildApp({required bool withWifi}) {
     return ProviderScope(
       overrides: [
+        settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+        irChannelProvider.overrideWithValue(
+          FakeRemoteChannel(kind: ChannelKind.ir, up: false),
+        ),
         selectedTvProvider.overrideWith((ref) => Stream.value(tv)),
         wifiChannelProvider.overrideWithValue(
           withWifi ? FakeRemoteChannel(kind: ChannelKind.wifi) : null,
