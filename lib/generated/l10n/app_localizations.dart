@@ -259,6 +259,294 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No hay canal disponible para esta tecla'**
   String get noChannelAvailable;
+
+  /// No description provided for @addTvTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar TV por IP'**
+  String get addTvTitle;
+
+  /// No description provided for @addTvDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa la dirección IP de tu TV LG webOS en la red local.'**
+  String get addTvDescription;
+
+  /// No description provided for @addTvIpLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Dirección IP'**
+  String get addTvIpLabel;
+
+  /// No description provided for @addTvIpRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'La IP es obligatoria'**
+  String get addTvIpRequired;
+
+  /// No description provided for @addTvIpInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'IP inválida (formato: 192.168.x.x)'**
+  String get addTvIpInvalid;
+
+  /// No description provided for @addTvNameLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre (opcional)'**
+  String get addTvNameLabel;
+
+  /// No description provided for @addTvNameHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej: LG Sala'**
+  String get addTvNameHint;
+
+  /// No description provided for @addTvConnectButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Conectar'**
+  String get addTvConnectButton;
+
+  /// No description provided for @devicesPageTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Mis televisores'**
+  String get devicesPageTitle;
+
+  /// No description provided for @devicesSavedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Televisores guardados'**
+  String get devicesSavedTitle;
+
+  /// No description provided for @devicesAddTvButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar por IP'**
+  String get devicesAddTvButton;
+
+  /// No description provided for @devicesEmptyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay televisores guardados'**
+  String get devicesEmptyTitle;
+
+  /// No description provided for @devicesEmptyDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'No encontramos TVs. Revisa que estén en la misma red Wi‑Fi o agrégalo manualmente.'**
+  String get devicesEmptyDescription;
+
+  /// No description provided for @devicesLastConnected.
+  ///
+  /// In es, this message translates to:
+  /// **'Última conexión: {date}'**
+  String devicesLastConnected(Object date);
+
+  /// No description provided for @devicesRename.
+  ///
+  /// In es, this message translates to:
+  /// **'Renombrar'**
+  String get devicesRename;
+
+  /// No description provided for @devicesForget.
+  ///
+  /// In es, this message translates to:
+  /// **'Olvidar'**
+  String get devicesForget;
+
+  /// No description provided for @devicesRenameDialogTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Renombrar TV'**
+  String get devicesRenameDialogTitle;
+
+  /// No description provided for @devicesRenameDialogLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo nombre'**
+  String get devicesRenameDialogLabel;
+
+  /// No description provided for @devicesForgetDialogTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Olvidar TV'**
+  String get devicesForgetDialogTitle;
+
+  /// No description provided for @devicesForgetDialogDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar \"{name}\"? Se borrará el emparejamiento y la clave guardada.'**
+  String devicesForgetDialogDescription(Object name);
+
+  /// No description provided for @pairingTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Emparejando con TV'**
+  String get pairingTitle;
+
+  /// No description provided for @pairingConnecting.
+  ///
+  /// In es, this message translates to:
+  /// **'Conectando con {ip}…'**
+  String pairingConnecting(Object ip);
+
+  /// No description provided for @pairingWaitingTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Acepta en tu TV'**
+  String get pairingWaitingTitle;
+
+  /// No description provided for @pairingWaitingDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa el control remoto físico para aceptar la solicitud de emparejamiento.'**
+  String get pairingWaitingDescription;
+
+  /// No description provided for @pairingCountdown.
+  ///
+  /// In es, this message translates to:
+  /// **'{seconds}s'**
+  String pairingCountdown(Object seconds);
+
+  /// No description provided for @pairingSuccessTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Emparejado!'**
+  String get pairingSuccessTitle;
+
+  /// No description provided for @pairingSuccessDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Redirigiendo al control remoto…'**
+  String get pairingSuccessDescription;
+
+  /// No description provided for @pairingErrorTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Error de emparejamiento'**
+  String get pairingErrorTitle;
+
+  /// No description provided for @pairingErrorUnknown.
+  ///
+  /// In es, this message translates to:
+  /// **'Error desconocido'**
+  String get pairingErrorUnknown;
+
+  /// No description provided for @pairingRetryButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get pairingRetryButton;
+
+  /// No description provided for @pairingBackButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver'**
+  String get pairingBackButton;
+
+  /// No description provided for @remoteTabControl.
+  ///
+  /// In es, this message translates to:
+  /// **'Control'**
+  String get remoteTabControl;
+
+  /// No description provided for @remoteTabTouchpad.
+  ///
+  /// In es, this message translates to:
+  /// **'Touchpad'**
+  String get remoteTabTouchpad;
+
+  /// No description provided for @remoteTabApps.
+  ///
+  /// In es, this message translates to:
+  /// **'Apps'**
+  String get remoteTabApps;
+
+  /// No description provided for @remoteTouchpadRequiresWifi.
+  ///
+  /// In es, this message translates to:
+  /// **'Touchpad requiere Wi‑Fi'**
+  String get remoteTouchpadRequiresWifi;
+
+  /// No description provided for @remoteTouchpadRequiresWifiDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Conecta tu TV por Wi‑Fi para usar el touchpad.'**
+  String get remoteTouchpadRequiresWifiDescription;
+
+  /// No description provided for @remoteTouchpadComingSoon.
+  ///
+  /// In es, this message translates to:
+  /// **'Touchpad próximamente (Fase 5)'**
+  String get remoteTouchpadComingSoon;
+
+  /// No description provided for @remoteAppsRequiresWifi.
+  ///
+  /// In es, this message translates to:
+  /// **'Apps requiere Wi‑Fi'**
+  String get remoteAppsRequiresWifi;
+
+  /// No description provided for @remoteAppsRequiresWifiDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Conecta tu TV por Wi‑Fi para ver y lanzar apps.'**
+  String get remoteAppsRequiresWifiDescription;
+
+  /// No description provided for @remoteAppsComingSoon.
+  ///
+  /// In es, this message translates to:
+  /// **'Apps próximamente (Fase 5)'**
+  String get remoteAppsComingSoon;
+
+  /// No description provided for @remoteKeyboardTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Teclado'**
+  String get remoteKeyboardTitle;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ajustes'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsComingSoon.
+  ///
+  /// In es, this message translates to:
+  /// **'Próximamente en Fase 5'**
+  String get settingsComingSoon;
+
+  /// No description provided for @irInfo.
+  ///
+  /// In es, this message translates to:
+  /// **'El infrarrojo requiere un celular con emisor IR. Funciona sin red.'**
+  String get irInfo;
+
+  /// No description provided for @wifiInfo.
+  ///
+  /// In es, this message translates to:
+  /// **'Wi‑Fi requiere que el celular y el TV estén en la misma red local. LG Connect Apps debe estar activado en el TV.'**
+  String get wifiInfo;
+
+  /// No description provided for @cancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get save;
+
+  /// No description provided for @ok.
+  ///
+  /// In es, this message translates to:
+  /// **'Aceptar'**
+  String get ok;
 }
 
 class _AppLocalizationsDelegate

@@ -91,4 +91,163 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get noChannelAvailable => 'No hay canal disponible para esta tecla';
+
+  @override
+  String get addTvTitle => 'Agregar TV por IP';
+
+  @override
+  String get addTvDescription =>
+      'Ingresa la dirección IP de tu TV LG webOS en la red local.';
+
+  @override
+  String get addTvIpLabel => 'Dirección IP';
+
+  @override
+  String get addTvIpRequired => 'La IP es obligatoria';
+
+  @override
+  String get addTvIpInvalid => 'IP inválida (formato: 192.168.x.x)';
+
+  @override
+  String get addTvNameLabel => 'Nombre (opcional)';
+
+  @override
+  String get addTvNameHint => 'Ej: LG Sala';
+
+  @override
+  String get addTvConnectButton => 'Conectar';
+
+  @override
+  String get devicesPageTitle => 'Mis televisores';
+
+  @override
+  String get devicesSavedTitle => 'Televisores guardados';
+
+  @override
+  String get devicesAddTvButton => 'Agregar por IP';
+
+  @override
+  String get devicesEmptyTitle => 'No hay televisores guardados';
+
+  @override
+  String get devicesEmptyDescription =>
+      'No encontramos TVs. Revisa que estén en la misma red Wi‑Fi o agrégalo manualmente.';
+
+  @override
+  String devicesLastConnected(Object date) {
+    return 'Última conexión: $date';
+  }
+
+  @override
+  String get devicesRename => 'Renombrar';
+
+  @override
+  String get devicesForget => 'Olvidar';
+
+  @override
+  String get devicesRenameDialogTitle => 'Renombrar TV';
+
+  @override
+  String get devicesRenameDialogLabel => 'Nuevo nombre';
+
+  @override
+  String get devicesForgetDialogTitle => 'Olvidar TV';
+
+  @override
+  String devicesForgetDialogDescription(Object name) {
+    return '¿Eliminar \"$name\"? Se borrará el emparejamiento y la clave guardada.';
+  }
+
+  @override
+  String get pairingTitle => 'Emparejando con TV';
+
+  @override
+  String pairingConnecting(Object ip) {
+    return 'Conectando con $ip…';
+  }
+
+  @override
+  String get pairingWaitingTitle => 'Acepta en tu TV';
+
+  @override
+  String get pairingWaitingDescription =>
+      'Usa el control remoto físico para aceptar la solicitud de emparejamiento.';
+
+  @override
+  String pairingCountdown(Object seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String get pairingSuccessTitle => '¡Emparejado!';
+
+  @override
+  String get pairingSuccessDescription => 'Redirigiendo al control remoto…';
+
+  @override
+  String get pairingErrorTitle => 'Error de emparejamiento';
+
+  @override
+  String get pairingErrorUnknown => 'Error desconocido';
+
+  @override
+  String get pairingRetryButton => 'Reintentar';
+
+  @override
+  String get pairingBackButton => 'Volver';
+
+  @override
+  String get remoteTabControl => 'Control';
+
+  @override
+  String get remoteTabTouchpad => 'Touchpad';
+
+  @override
+  String get remoteTabApps => 'Apps';
+
+  @override
+  String get remoteTouchpadRequiresWifi => 'Touchpad requiere Wi‑Fi';
+
+  @override
+  String get remoteTouchpadRequiresWifiDescription =>
+      'Conecta tu TV por Wi‑Fi para usar el touchpad.';
+
+  @override
+  String get remoteTouchpadComingSoon => 'Touchpad próximamente (Fase 5)';
+
+  @override
+  String get remoteAppsRequiresWifi => 'Apps requiere Wi‑Fi';
+
+  @override
+  String get remoteAppsRequiresWifiDescription =>
+      'Conecta tu TV por Wi‑Fi para ver y lanzar apps.';
+
+  @override
+  String get remoteAppsComingSoon => 'Apps próximamente (Fase 5)';
+
+  @override
+  String get remoteKeyboardTitle => 'Teclado';
+
+  @override
+  String get settingsTitle => 'Ajustes';
+
+  @override
+  String get settingsComingSoon => 'Próximamente en Fase 5';
+
+  @override
+  String get irInfo =>
+      'El infrarrojo requiere un celular con emisor IR. Funciona sin red.';
+
+  @override
+  String get wifiInfo =>
+      'Wi‑Fi requiere que el celular y el TV estén en la misma red local. LG Connect Apps debe estar activado en el TV.';
+
+  @override
+  String get cancel => 'Cancelar';
+
+  @override
+  String get save => 'Guardar';
+
+  @override
+  String get ok => 'Aceptar';
 }
