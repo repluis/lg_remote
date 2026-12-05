@@ -5,10 +5,16 @@ export 'wifi_channel_provider.dart' show selectedTvProvider;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/repositories/logging_remote_channel.dart';
+import '../../../../core/platform/channels.dart';
+import '../../data/datasources/ir_platform_datasource.dart';
+import '../../data/encoders/lg_ir_code_table.dart';
+import '../../data/encoders/nec_encoder.dart';
+import '../../data/repositories/ir_remote_channel.dart';
 import '../../data/repositories/webos_remote_channel.dart';
 import '../../domain/entities/channel_status.dart';
+import '../../../settings/presentation/settings_providers.dart';
 import '../../domain/entities/control_mode.dart';
+import '../../domain/entities/remote_key.dart';
 import '../../domain/entities/volume_state.dart';
 import '../../domain/repositories/remote_channel.dart';
 import '../../domain/services/command_routing_policy.dart';
@@ -21,11 +27,36 @@ final commandRoutingPolicyProvider = Provider<CommandRoutingPolicy>((ref) {
   return const CommandRoutingPolicy();
 });
 
-/// Provider for the IR channel (logging implementation for Phase 0).
-/// Will be replaced with real IR channel in Phase 2.
+/// Native IR bridge (`lg_remote/ir` MethodChannel).
+final irPlatformDataSourceProvider = Provider<IrPlatformDataSource>((ref) {
+  return IrPlatformDataSource(irMethodChannel);
+});
+
+/// LG IR code table with the overrides saved from the diagnostics screen.
+final irCodeTableProvider = Provider<LgIrCodeTable>((ref) {
+  final saved = ref.watch(irOverridesProvider);
+  final overrides = <RemoteKey, int>{
+    for (final key in LgIrCodeTable.defaults.keys)
+      if (saved[irKeyId(key)] != null) key: saved[irKeyId(key)]!,
+  };
+  return LgIrCodeTable(overrides: overrides);
+});
+
+/// Stable id used to persist per-key IR settings.
+String irKeyId(RemoteKey key) => key.toString();
+
+/// Real IR channel: LG code table + NEC encoder + Android ConsumerIrManager.
 final irChannelProvider = Provider<RemoteChannel>((ref) {
-  // TODO: Replace with real IR channel in Phase 2
-  return const LoggingIrChannel();
+  return IrRemoteChannel(
+    ref.watch(irPlatformDataSourceProvider),
+    ref.watch(irCodeTableProvider),
+    NecEncoder(),
+  );
+});
+
+/// Live status of the IR channel (unavailable on phones without an emitter).
+final irStatusProvider = StreamProvider<ChannelStatus>((ref) {
+  return ref.watch(irChannelProvider).watchStatus();
 });
 
 /// Provider for all available channels.
@@ -51,9 +82,14 @@ final sendRemoteKeyProvider = Provider<SendRemoteKey>((ref) {
 /// Notifier for the current control mode.
 class ControlModeNotifier extends Notifier<ControlMode> {
   @override
-  ControlMode build() => ControlMode.auto;
+  ControlMode build() =>
+      ref.watch(settingsRepositoryProvider).loadControlMode();
 
-  void setMode(ControlMode mode) => state = mode;
+  /// Changes and persists the control mode.
+  void setMode(ControlMode mode) {
+    state = mode;
+    ref.read(settingsRepositoryProvider).saveControlMode(mode);
+  }
 }
 
 /// Provider for the current control mode (stateful for UI).
@@ -61,12 +97,10 @@ final controlModeProvider = NotifierProvider<ControlModeNotifier, ControlMode>(
   ControlModeNotifier.new,
 );
 
-/// Notifier for IR availability.
+/// IR availability derived from the real channel status.
 class IrUpNotifier extends Notifier<bool> {
   @override
-  bool build() => true;
-
-  void setUp(bool up) => state = up;
+  bool build() => ref.watch(irStatusProvider).value is ChannelStatusAvailable;
 }
 
 /// Provider for IR availability (simulated with a switch in Phase 0).

@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 
 import '../features/devices/presentation/devices_page.dart';
 import '../features/devices/presentation/pairing_page.dart';
+import '../features/diagnostics/presentation/ir_diagnostics_page.dart';
 import '../features/remote_control/presentation/pages/remote_page.dart';
+import '../features/settings/presentation/settings_page.dart';
 import '../features/remote_control/presentation/providers/wifi_channel_provider.dart';
 
 /// Root router provider for the app.
@@ -39,7 +41,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings',
         name: 'settings',
-        builder: (context, state) => const _SettingsPlaceholder(),
+        builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: '/settings/ir-diagnostics',
+        name: 'irDiagnostics',
+        builder: (context, state) => const IrDiagnosticsPage(),
       ),
     ],
     redirect: (context, state) {
@@ -65,18 +72,6 @@ class _SplashPage extends ConsumerWidget {
       });
     }
     return const Scaffold(body: Center(child: CircularProgressIndicator()));
-  }
-}
-
-class _SettingsPlaceholder extends ConsumerWidget {
-  const _SettingsPlaceholder();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
-      body: const Center(child: Text('Settings coming soon')),
-    );
   }
 }
 

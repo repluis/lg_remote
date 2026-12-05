@@ -81,6 +81,11 @@ class RemotePage extends ConsumerWidget {
             tooltip: l10n.devicesPageTitle,
           ),
           actions: [
+            IconButton(
+              icon: const Icon(Icons.settings),
+              tooltip: l10n.settingsTitle,
+              onPressed: () => context.push('/settings'),
+            ),
             // Control mode selector
             PopupMenuButton<ControlMode>(
               initialValue: controlMode,
