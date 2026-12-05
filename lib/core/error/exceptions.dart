@@ -47,10 +47,36 @@ class TvRejectedPairingException extends AppException {
     : super(message);
 }
 
+/// Thrown when the TV rejects a request (returnValue: false).
+class TvRejectedException extends AppException {
+  const TvRejectedException(super.message);
+}
+
 /// Thrown when the device is not paired.
 class NotPairedException extends AppException {
   const NotPairedException({String message = 'Device not paired'})
     : super(message);
+}
+
+/// Thrown when a request times out (1500ms).
+class RequestTimeoutException extends AppException {
+  const RequestTimeoutException({String message = 'Request timeout'})
+    : super(message);
+}
+
+/// Thrown when input validation fails.
+class InvalidInputException extends AppException {
+  const InvalidInputException(super.message);
+}
+
+/// Thrown when a duplicate item is detected.
+class DuplicateException extends AppException {
+  const DuplicateException(super.message);
+}
+
+/// Thrown when a requested item is not found.
+class NotFoundException extends AppException {
+  const NotFoundException(super.message);
 }
 
 /// Thrown for unexpected errors.
