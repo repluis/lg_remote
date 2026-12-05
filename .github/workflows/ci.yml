@@ -35,9 +35,8 @@ jobs:
       - name: Run tests
         run: flutter test --coverage
 
-      # Skipped: Gradle Kotlin test step (no Kotlin code yet in phase 0)
-      # - name: Kotlin tests
-      #   run: cd android && ./gradlew testDebugUnitTest
+      - name: Kotlin tests
+        run: cd android && ./gradlew :app:testDebugUnitTest
 
       - name: Build debug APK
         run: flutter build apk --debug
