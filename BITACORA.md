@@ -37,8 +37,8 @@ Registro vivo del trabajo. **Toda IA o persona que trabaje en el proyecto debe l
 | 0 | Base: estructura, dependencias, lints, CI, l10n, tema, domain, routing policy | ✅ Hecho (en `main`) | `feat/phase-0` | OpenCode |
 | 1 | Wi‑Fi con IP manual + TV falso | ✅ Hecho (en `main`), falta prueba con TV real | `feat/phase-1` | OpenCode + Claude |
 | 2 | Infrarrojo (Kotlin + NEC) + diagnóstico | ✅ Hecho (en `main`), falta probar con celular con IR | `feat/phase-2` | OpenCode + Claude |
-| 3 | Modo híbrido + Wake‑on‑LAN | ⏳ Siguiente | — | — |
-| 4 | Descubrimiento SSDP + multi‑TV | ⏳ Pendiente | — | — |
+| 3 | Modo híbrido + Wake‑on‑LAN | ✅ Hecho (en `main`), falta checklist manual 5‑7 con TV real | `feat/phase-3` | Claude |
+| 4 | Descubrimiento SSDP + multi‑TV | ⏳ Siguiente | — | — |
 | 5 | UI completa, extras, integración | ⏳ Pendiente | — | — |
 
 Leyenda: ⏳ pendiente · 🔄 en curso · 👀 en revisión · 🔧 con correcciones · ✅ hecho (merge a `main`) · ⛔ bloqueado
@@ -47,8 +47,8 @@ Leyenda: ⏳ pendiente · 🔄 en curso · 👀 en revisión · 🔧 con correcc
 
 ## Tarea actual
 
-- **Siguiente: fase 3** (modo híbrido + Wake‑on‑LAN).
-- **Luis:** probar la fase 1 con el TV real (IP del TV + LG Connect Apps activado).
+- **Siguiente: fase 4** (descubrimiento SSDP + multi‑TV + reconexión por ciclo de vida).
+- **Luis:** probar con el TV real (IP del TV + LG Connect Apps + "Encender con Wi‑Fi"/Mobile TV On) los puntos 2, 3, 6 y 7 del checklist §12.6.
 
 ---
 
@@ -96,11 +96,12 @@ Leyenda: ⏳ pendiente · 🔄 en curso · 👀 en revisión · 🔧 con correcc
 - [ ] Revisión + commit + merge
 
 ### Fase 3: Modo híbrido
-- [ ] Reglas de `power` (§10)
-- [ ] `WolDataSource` + MAC (lectura y edición)
-- [ ] Chips de estado en vivo, selector de modo, botones deshabilitados con su motivo
-- [ ] Checklist manual 5, 6 y 7 (§12.6)
-- [ ] Revisión + commit + merge
+- [x] Reglas de `power` (§10): la política devuelve pasos (canal + tecla exacta, o WoL)
+- [x] `WolDataSource` + MAC (lectura automática con `getinfo` y edición en Ajustes)
+- [x] Chips de estado en vivo, selector de modo, botones deshabilitados con su motivo
+- [x] Fake TV: `turnOff` lo apaga de verdad y despierta con el paquete mágico (UDP 9)
+- [ ] Checklist manual 5, 6 y 7 (§12.6) con TV real (Luis)
+- [x] Revisión + commit + merge
 
 ### Fase 4: Descubrimiento y multi‑TV
 - [ ] `SsdpDataSource` + `MulticastLock`
@@ -146,13 +147,19 @@ Leyenda: ⏳ pendiente · 🔄 en curso · 👀 en revisión · 🔧 con correcc
 ## Registro (más reciente arriba)
 
 ### 2026-12-04
+- **Claude (fase 3, sin OpenCode por pedido de Luis):** ✅ `analyze --fatal-infos` 0 · ✅ 200 tests Dart.
+  - **Diseño:** `CommandRoutingPolicy.routeFor` devuelve `RouteStep` (`ChannelStep(canal, tecla)` o `WakeOnLanStep`), porque `power` envía teclas distintas según el paso (Wi‑Fi `powerOff` → IR `0xC5`; IR `0xC4` → WoL). Si en el diagnóstico IR se marcó `powerOn`/`powerOff` como "no funciona", usa `0x08`. `disabledReason` da el motivo del botón gris.
+  - **Bugs de la fase 1 corregidos:** (1) el WebSocket se daba por "conectado" sin esperar el handshake (con el TV apagado parecía conectado y nunca caía a `ws:3000`); (2) tras una reconexión automática el canal **no se volvía a registrar**; (3) el estado Wi‑Fi era "activo" antes de registrarse; (4) `WatchSelectedTv` no emitía cuando cambiaban los datos del TV (renombrar/MAC); (5) cambiar la MAC recreaba la conexión Wi‑Fi.
+  - **UI:** chips verde/gris/ámbar parpadeante con "Reintentar"; botones deshabilitados al 38 % con tooltip; snackbar de respaldo solo la primera vez; error legible en vez de `toString()`; tras encender (IR o WoL) reintenta Wi‑Fi cada 2 s durante 20 s. El selector de modo quedó solo en Ajustes.
+  - **Pendiente real:** probar WoL con el TV real (requiere "Encender con Wi‑Fi"). El campo exacto de `getinfo` (§9.6 ⚠️) se lee de `wiredInfo`/`wifiInfo`/`macAddress`; si no viene, se escribe a mano.
 - **Claude (cierre fase 2):** ✅ `analyze --fatal-infos` 0 · ✅ 174 tests Dart · ✅ 7 tests Kotlin (`:app:testDebugUnitTest`) · ✅ APK instalado y abre en el TECNO KJ7 · 10 commits sin marca de agua.
   - OpenCode (`super-vl`) dejó el plugin, el encoder y el canal **sin compilar ni probar**. Luis pidió detenerlo y Claude terminó la fase.
   - **Bugs corregidos:** import incorrecto `android.hardware.consumerir` (no compilaba), getters de frecuencia mal nombrados, `transmit` devolvía éxito **sin enviar nada** cuando no hay emisor (ahora `NO_IR_EMITTER`), tabla IR con mapa `const` inválido, faltaba `<uses-feature consumerir required=false>`, el canal nativo ausente (iOS/tests) rompía en vez de significar "sin IR".
   - **Verificado:** los 37 códigos ✅ de §7.2 coinciden bit por bit con lo que genera `NecEncoder`.
   - **Nuevo:** Ajustes (modo de control persistido) y Diagnóstico IR (probar cada código, marcas ✓/✗, código personalizado, overrides con pulsación larga). En un celular sin IR la entrada de diagnóstico se oculta.
   - **Desviación:** los overrides IR son globales, no por TV (el plan decía por TV). Se ajusta en la fase 4 (multi‑TV).
-- **Claude (hotfix arranque, en `main`):** la app se quedaba **cargando para siempre**. Causas: (1) la pantalla de inicio nunca navegaba; (2) `SharedPreferences` nunca se inicializaba; (3) los streams de TVs eran *broadcast* y perdían el valor inicial; (4) nadie creaba el canal Wi‑Fi del TV seleccionado; (5) al reconectar, el canal **no se registraba con la client‑key** (el TV habría rechazado todo). Hecho en un `git worktree` aparte para no chocar con OpenCode.- **Claude (cierre fase 1):** ✅ `flutter analyze --fatal-infos` 0 avisos · ✅ 118/118 tests · ✅ APK debug compila · ✅ firma del manifiesto verificada carácter por carácter (445/445) · 13 commits sin marca de agua. Fusionada a `main`.
+- **Claude (hotfix arranque, en `main`):** la app se quedaba **cargando para siempre**. Causas: (1) la pantalla de inicio nunca navegaba; (2) `SharedPreferences` nunca se inicializaba; (3) los streams de TVs eran *broadcast* y perdían el valor inicial; (4) nadie creaba el canal Wi‑Fi del TV seleccionado; (5) al reconectar, el canal **no se registraba con la client‑key** (el TV habría rechazado todo). Hecho en un `git worktree` aparte para no chocar con OpenCode.
+- **Claude (cierre fase 1):** ✅ `flutter analyze --fatal-infos` 0 avisos · ✅ 118/118 tests · ✅ APK debug compila · ✅ firma del manifiesto verificada carácter por carácter (445/445) · 13 commits sin marca de agua. Fusionada a `main`.
   - **Cómo fue:** `nemotron-3-ultra` escribió el código pero se atascó con ~400 avisos de `analyze`. `nemotron-3.5-super-vl` (misma sesión) bajó a 14 en ~50 min y se estancó. **Claude intervino** y terminó.
   - **Bugs reales que corrigió Claude:** (1) `RemotePage` modificaba un provider dentro de `build()` (excepción de Riverpod en ejecución). (2) `TabBar` sin `DefaultTabController` (la pantalla del control no abría). (3) El canal mapeaba `SocketException` a error *inesperado* en vez de *TV no alcanzable*. (4) Las teclas no soportadas abrían una conexión antes de rechazarse. (5) El TV falso devolvía la ruta del puntero con la IP del cliente. (6) El botón Conectar no se activaba con una IP inválida y nunca se veía el error de validación. (7) `PairingPage` creaba el WebSocket directo (violación de capas): ahora usa `pairingChannelFactoryProvider`.
   - **Tests rehechos:** de `RemotePage` (fase 0, obsoletos) y de `RemotePage` con Wi‑Fi. Los tests de `devices` no tenían router inicial ni textos en español.
